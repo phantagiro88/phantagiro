@@ -163,7 +163,7 @@ button:disabled{opacity:.35;cursor:default}
       <button id="contBtn" style="display:none">Sambung</button>
     </div>
     <div class="row"><button id="starBtn">Kedai bintang</button><button id="histBtn">Rekod tersimpan</button></div>
-    <p style="font-size:13px;color:rgba(236,228,207,.35);margin:6px 0 0">Versi 30 Nov | boleh main tanpa internet</p>
+    <p style="font-size:13px;color:rgba(236,228,207,.35);margin:6px 0 0">Versi 30 Nov (b) | boleh main tanpa internet</p>
   </div>
 </div>
 
@@ -1853,6 +1853,16 @@ function boot(d){
   requestAnimationFrame(loop);
 }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){var hadSW=!!navigator.serviceWorker.controller;
+  var BUILD='30nov-b';
+  function chkVer(){
+    if(!navigator.onLine)return;
+    fetch('index.html?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
+      var m=/var BUILD='([^']+)'/.exec(t);
+      if(m&&m[1]!==BUILD&&(!S||S.paused||S.over||$('menu').classList.contains('on')))location.reload();
+    }).catch(function(){});
+  }
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)chkVer()});
+  setTimeout(chkVer,4000);setInterval(chkVer,60000);
   navigator.serviceWorker.addEventListener('controllerchange',function(){
     if(hadSW){if(!S||S.paused||S.over||$('menu').classList.contains('on'))location.reload()}
     else{hadSW=true;try{toast('Sedia digunakan tanpa internet')}catch(e){}}
