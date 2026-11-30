@@ -163,6 +163,7 @@ button:disabled{opacity:.35;cursor:default}
       <button id="contBtn" style="display:none">Sambung</button>
     </div>
     <div class="row"><button id="starBtn">Kedai bintang</button><button id="histBtn">Rekod tersimpan</button></div>
+    <p style="font-size:13px;color:rgba(236,228,207,.35);margin:6px 0 0">Versi 30 Nov | boleh main tanpa internet</p>
   </div>
 </div>
 
@@ -171,7 +172,7 @@ button:disabled{opacity:.35;cursor:default}
     <div class="tabs"><button id="tabUp" class="on">Naik taraf</button><button id="tabMis">Misi</button></div>
     <div class="stock">Kayu <b id="upStock">0</b> &nbsp; Batu <b id="upStone">0</b></div>
     <div id="upList"></div>
-    <div class="row" style="flex-shrink:0"><button class="primary" id="upClose">Sambung bermain</button><button id="toMenu">Menu utama</button></div>
+    <div class="row" style="flex-shrink:0"><button class="primary" id="upClose">Sambung bermain</button><button id="toMenu">Menu utama</button><button id="upHist">Rekod</button></div>
   </div>
 </div>
 
@@ -1827,6 +1828,7 @@ $('newBtn').onclick=()=>{
     archive(cur,'baru');
   }
   resumeLive=false;newGame();startPlay()};
+$('upHist').onclick=()=>{if(!S||S.over)return;sfx('click');sset('n99_save',snapshot());sset('n99_ckpt',ckpt);hide('upSheet');S.paused=true;resumeLive=true;const c=$('contBtn');c.style.display='';c.textContent='Sambung (malam '+(S.n+1)+')';markDiff();show('menu');renderHist();show('histSheet')};
 $('histBtn').onclick=()=>{sfx('click');renderHist();show('histSheet')};
 $('histClose').onclick=()=>hide('histSheet');
 $('histSave').onclick=()=>{if(resumeLive&&S&&!S.over&&S.n>0){archive(snapshot(),'manual');sfx('buy');renderHist()}};
@@ -1855,7 +1857,7 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){var hadSW=
     if(hadSW){if(!S||S.paused||S.over||$('menu').classList.contains('on'))location.reload()}
     else{hadSW=true;try{toast('Sedia digunakan tanpa internet')}catch(e){}}
   });
-  navigator.serviceWorker.register('sw.js').catch(function(){})}
+  navigator.serviceWorker.register('sw.js').then(function(g){g.update();document.addEventListener('visibilitychange',function(){if(!document.hidden)g.update()})}).catch(function(){})}
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>S?snapshot():{});
 if(hot&&hot.ready)hot.ready(boot);else boot((hot&&hot.data)||{});
