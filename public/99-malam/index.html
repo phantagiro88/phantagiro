@@ -82,6 +82,9 @@ button:disabled{opacity:.35;cursor:default}
 #mm{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);width:100px;height:100px;border-radius:12px;background:rgba(5,9,7,.6);border:1px solid var(--line);pointer-events:none}
 .act{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 18px);width:80px;height:80px;border-radius:50%;background:rgba(255,154,60,.22);border:2px solid var(--ember);font-size:17px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0}
 .act.small{width:62px;height:62px;bottom:calc(env(safe-area-inset-bottom) + 108px);font-size:15px}
+#exitCave{font-size:13px}
+#carBtn{right:108px;bottom:calc(env(safe-area-inset-bottom) + 22px)}
+@media (min-width:700px){#carBtn{right:140px;bottom:30px;width:84px;height:84px}}
 .act b{font-size:13px;color:rgba(236,228,207,.85);letter-spacing:.5px}
 #diffRow button{padding:10px 2px;font-size:16px}
 #upSheet .card{height:100%;max-height:760px;overflow:hidden}
@@ -141,6 +144,8 @@ button:disabled{opacity:.35;cursor:default}
 <div id="jbase"></div><div id="jknob"></div>
 <canvas id="mm" width="100" height="100" aria-label="Peta kecil"></canvas>
 <button id="pickBtn" class="act small" style="display:none" aria-label="Cabut obor">Cabut</button>
+<button id="carBtn" class="act small" style="display:none" aria-label="Naik kereta">Kereta</button>
+<button id="exitCave" class="act small" style="display:none;bottom:calc(env(safe-area-inset-bottom) + 190px)" aria-label="Keluar gua">Keluar</button>
 <button id="torchBtn" class="act" aria-label="Letak obor">Obor <b id="torchN">0/6</b></button>
 <div class="hint" id="hint">Seret jari untuk bergerak. Dekati pokok untuk menebang.</div>
 
@@ -163,14 +168,14 @@ button:disabled{opacity:.35;cursor:default}
       <button id="contBtn" style="display:none">Sambung</button>
     </div>
     <div class="row"><button id="starBtn">Kedai bintang</button><button id="histBtn">Rekod tersimpan</button></div>
-    <p style="font-size:13px;color:rgba(236,228,207,.35);margin:6px 0 0">Versi 30 Nov (b) | boleh main tanpa internet</p>
+    <p style="font-size:13px;color:rgba(236,228,207,.35);margin:6px 0 0">Versi 3 Dis | boleh main tanpa internet</p>
   </div>
 </div>
 
 <div class="sheet" id="upSheet">
   <div class="card">
-    <div class="tabs"><button id="tabUp" class="on">Naik taraf</button><button id="tabMis">Misi</button></div>
-    <div class="stock">Kayu <b id="upStock">0</b> &nbsp; Batu <b id="upStone">0</b></div>
+    <div class="tabs"><button id="tabUp" class="on">Naik taraf</button><button id="tabMis">Misi</button><button id="tabWorld">Dunia</button></div>
+    <div class="stock">Kayu <b id="upStock">0</b> &nbsp; Batu <b id="upStone">0</b> &nbsp; Kristal <b id="upKr">0</b></div>
     <div id="upList"></div>
     <div class="row" style="flex-shrink:0"><button class="primary" id="upClose">Sambung bermain</button><button id="toMenu">Menu utama</button><button id="upHist">Rekod</button></div>
   </div>
@@ -290,6 +295,19 @@ function rebuildGrid(){for(const k in grid)delete grid[k];for(const t of trees)g
   for(let i=0;i<10;i++){let x,y,n=0;do{x=200+R()*(W-400);y=200+R()*(H-400);n++}while((dist(x,y,CX,CY)<450||nearHouse(x,y))&&n<40);chests.push({x,y,open:false})}
   for(let i=0;i<100;i++)FF.push({x:R()*W,y:R()*H,ph:R()*6});
 })();
+const AX=2250,AY=2250,AR=230;
+(function(){for(const a of [trees,bushes,rocks,chests])for(let i=a.length-1;i>=0;i--)if(dist(a[i].x,a[i].y,AX,AY)<AR+45)a.splice(i,1);rebuildGrid()})();
+const PETS={
+  wolf:{n:'Anak serigala',c:12,d:'Menyerang makhluk yang dekat dengan anda.'},
+  deer:{n:'Rusa emas',c:20,d:'Memulihkan nyawa anda apabila dekat.'},
+  drake:{n:'Naga kecil',c:30,d:'Menyembur api dari jauh.'}
+};
+const CARST=[
+  {n:'Roda kayu',w:60,s:20,d:'Kereta kecil. Bergerak lebih laju dan melanggar makhluk.'},
+  {n:'Enjin batu',w:130,s:70,d:'Lebih laju dan langgaran lebih kuat.'},
+  {n:'Kereta lumba',w:220,s:130,d:'Sangat laju. Tekan butang Kereta untuk naik atau turun.'}
+];
+const caveWaves=l=>Math.min(10,4+Math.floor(l/2));
 
 /* ground tile */
 const tile=document.createElement('canvas');tile.width=tile.height=192;
@@ -328,9 +346,12 @@ const UPG=[
   {id:'bara',n:'Unggun batu',d:'Api membakar makhluk lebih pedih (20% setiap tahap).',max:8,cost:l=>70+l*55},
   {id:'lontar',n:'Mata kapak batu',d:'+6 kerosakan serangan setiap tahap. Guna batu.',max:10,stone:1,cost:l=>90+l*60},
   {id:'tuah',n:'Peti bertuah',d:'Ganjaran peti harta +15% setiap tahap.',max:6,cost:l=>80+l*70},
-  {id:'apib',n:'Cincin batu api',d:'Lingkaran cahaya unggun lebih luas (+12 setiap tahap). Guna batu.',max:6,stone:1,cost:l=>100+l*65}
+  {id:'apib',n:'Cincin batu api',d:'Lingkaran cahaya unggun lebih luas (+12 setiap tahap). Guna batu.',max:6,stone:1,cost:l=>100+l*65},
+  {id:'hatik',n:'Hati kristal',d:'+8 nyawa maksimum setiap tahap. Guna kristal.',max:10,kr:1,cost:l=>3+l*2},
+  {id:'kilat',n:'Panahan kilat',d:'Kilat menyambar makhluk berhampiran secara automatik. Guna kristal.',max:8,kr:1,cost:l=>4+l*3},
+  {id:'kerangka',n:'Ikatan haiwan',d:'Haiwan peliharaan 15% lebih kuat setiap tahap. Guna kristal.',max:8,kr:1,cost:l=>3+l*3}
 ];
-const UMAX={kulit:12,bara:10,lontar:12,tuah:8,apib:8,axe:12,bag:10,fire:10,spear:16,boots:8,lamp:7,shield:10,pick:9,obor:7,forage:7,bekal:7,latih:8,senjata:12};
+const UMAX={hatik:12,kilat:10,kerangka:10,kulit:12,bara:10,lontar:12,tuah:8,apib:8,axe:12,bag:10,fire:10,spear:16,boots:8,lamp:7,shield:10,pick:9,obor:7,forage:7,bekal:7,latih:8,senjata:12};
 UPG.forEach(u=>{u.max=UMAX[u.id]||u.max;const c0=u.cost;u.cost=l=>Math.round(c0(l)*(1+l*l*.02))});
 const WSTAGES=[
   {n:'Lantai dan meja kerja',w:40,s:20,d:'Naik taraf 10% lebih murah.'},
@@ -338,6 +359,9 @@ const WSTAGES=[
   {n:'Peralatan lengkap',w:80,s:40,d:'Naik taraf 30% lebih murah, pelita bengkel, dan 40 kayu serta 20 batu hadiah.'}
 ];
 const MIS=[
+  {id:'cave3',n:'Tamatkan 3 Gua Kristal',v:()=>S.cvl,g:3,r:{t:2}},
+  {id:'pet2',n:'Miliki 2 haiwan peliharaan',v:()=>S.pets.length,g:2,r:{t:1}},
+  {id:'car3',n:'Siapkan kereta lumba',v:()=>S.car,g:3,r:{t:2}},
   {id:'k5',n:'Selamatkan 5 kanak-kanak',v:()=>S.ks,g:5,r:{w:40}},
   {id:'b1',n:'Tewaskan Raja hutan',v:()=>S.bk,g:1,r:{s:25}},
   {id:'wood',n:'Kumpul 200 kayu',v:()=>S.st.wood,g:200,r:{s:25}},
@@ -387,7 +411,7 @@ const AXN=['Kapak batu','Kapak besi','Kapak keluli','Kapak perak','Kapak naga'];
 const AXC=['#9aa1aa','#d8dce4','#8fb4d6','#f0f0f8','#ff7a3c'];
 const pwMax=()=>Math.round(250*(1+.25*S.up.poskuat));
 const scaleP=()=>1+.05*(S.lv-1)+.012*Object.values(S.up).reduce((a,b)=>a+b,0)+.05*S.axt;
-const MAXHP=()=>100+(S?6*(S.lv-1)+10*pk('hati'):0);
+const MAXHP=()=>100+(S?6*(S.lv-1)+10*pk('hati')+8*(S.up.hatik||0):0);
 const xpNeed=l=>25+l*l*4;
 const XPV={wolf:5,deer:9,wraith:8,bear:16,spitter:10,boss:80};
 const axOk=()=>S.axt<4&&S.ws>=[1,2,3,3][S.axt]&&(S.axt<3||S.vl>=2);
@@ -480,7 +504,7 @@ const TORCH_COST=3;
 const maxT=()=>6+S.up.obor;
 const torchLife=()=>70+15*S.up.obor;
 const ST0=()=>({wood:0,stone:0,berry:0,chest:0,torch:0,plant:0,harv:0,saw:0,bm:0});
-const EXTRA=()=>({house:0,stone:0,bk:0,md:{},rain:false,mineWarn:0,hintT:6,diff:pickDiff,kills:0,dw:false,torches:[],ws:0,st:ST0(),og:0,sm:0,vl:0,sap:[],seeds:0,pt:[],smBuf:0,smT:0,bm:false,xp:0,lv:1,axt:0,pw:0,off:0,cont:false,ph:[0,0,0,0],pwA:0,raid:false});
+const EXTRA=()=>({house:0,stone:0,bk:0,md:{},rain:false,mineWarn:0,hintT:6,diff:pickDiff,kills:0,dw:false,torches:[],ws:0,st:ST0(),og:0,sm:0,vl:0,sap:[],seeds:0,pt:[],smBuf:0,smT:0,bm:false,xp:0,lv:1,axt:0,pw:0,off:0,cont:false,ph:[0,0,0,0],pwA:0,raid:false,kr:0,cvl:0,pets:[],car:0,cv:null,zapT:0});
 
 /* ---------- state ---------- */
 let S=null;
@@ -492,7 +516,7 @@ const stoneCap=()=>10+6*S.up.bag;
 const safeR=()=>S.fuel>0?60+(S.fuel/maxFuel())*60+14*S.up.fire+12*S.up.apib:0;
 const shF=()=>Math.max(.15,1-.07*S.up.shield-.04*S.up.kulit);
 
-function freshUp(){return{axe:0,bag:0,fire:0,spear:0,boots:0,lamp:0,shield:0,pick:0,obor:0,forage:0,bekal:0,latih:0,senjata:0,poskuat:0,kulit:0,bara:0,lontar:0,tuah:0,apib:0}}
+function freshUp(){return{axe:0,bag:0,fire:0,spear:0,boots:0,lamp:0,shield:0,pick:0,obor:0,forage:0,bekal:0,latih:0,senjata:0,poskuat:0,kulit:0,bara:0,lontar:0,tuah:0,apib:0,hatik:0,kilat:0,kerangka:0}}
 function newGame(){
   S={n:0,t:0,up:freshUp(),stock:14,ks:0,kl:2,fuel:100,speed:1,paused:false,over:false,nightStarted:false,helperT:0,refT:0,msgT:0,warnT:0,bagWarn:0,running:true,...EXTRA()};
   S.rid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -502,10 +526,11 @@ function newGame(){
   resetWorld();
 }
 let ckpt=null;
-function snapshot(){return{rid:S.rid,t:Date.now(),n:S.n,up:{...S.up},stock:S.stock,ks:S.ks,kl:S.kl,house:S.house,stone:S.stone,bk:S.bk,md:{...S.md},diff:S.diff,kills:S.kills,ws:S.ws,st:{...S.st},og:S.og,sm:S.sm,vl:S.vl,seeds:S.seeds,sap:S.sap.map(o=>({...o})),pt:S.pt.map(o=>({...o})),xp:S.xp,lv:S.lv,axt:S.axt,pw:S.pw,off:S.off,ph:S.ph.slice()}}
+function snapshot(){return{rid:S.rid,t:Date.now(),n:S.n,up:{...S.up},stock:S.stock,ks:S.ks,kl:S.kl,house:S.house,stone:S.stone,bk:S.bk,md:{...S.md},diff:S.diff,kills:S.kills,ws:S.ws,st:{...S.st},og:S.og,sm:S.sm,vl:S.vl,seeds:S.seeds,sap:S.sap.map(o=>({...o})),pt:S.pt.map(o=>({...o})),xp:S.xp,lv:S.lv,axt:S.axt,pw:S.pw,off:S.off,ph:S.ph.slice(),kr:S.kr,cvl:S.cvl,pets:S.pets.map(p=>({t:p.t,lv:p.lv,xp:p.xp})),car:S.car}}
 function loadFrom(d){
   S={n:d.n,t:0,up:{...freshUp(),...d.up},stock:d.stock,ks:d.ks,kl:d.kl,fuel:100,speed:1,paused:false,over:false,nightStarted:false,helperT:0,refT:0,msgT:0,warnT:0,bagWarn:0,running:true,...EXTRA(),house:d.house||0,stone:d.stone||0,bk:d.bk||0,md:migMd(d.md),diff:(d.diff===0||d.diff===1||d.diff===2||d.diff===3)?d.diff:1,kills:d.kills||0,ws:d.ws||0,st:{...ST0(),...(d.st||{})},og:d.og||0,sm:d.sm||0,vl:d.vl||0,seeds:d.seeds||0,sap:[],pt:(d.pt||[]).concat(d.sap||[]).map(o=>({x:o.x,y:o.y})),xp:d.xp||0,lv:d.lv||1,axt:d.axt||0,pw:d.pw||0,off:d.off||0,cont:(d.n||0)>=GOAL,ph:(d.ph&&d.ph.length===4)?d.ph.slice():[0,1,2,3].map(i=>i<(d.pw||0)?Math.round(250*(1+.25*((d.up&&d.up.poskuat)||0))):0)};
   S.rid=d.rid||(Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  S.kr=d.kr||0;S.cvl=d.cvl||0;S.car=d.car||0;S.pets=(d.pets||[]).map(q=>({t:q.t,lv:q.lv||1,xp:q.xp||0}));
   S.fuel=maxFuel();
   resetWorld();
 }
@@ -516,7 +541,7 @@ function resetWorld(){
   rebuildGrid();orbs.length=0;twT=0;
   for(const b of bushes){b.has=true;b.regrow=0}
   mons.length=0;fx.length=0;
-  pl.x=CX;pl.y=CY+60;pl.hp=MAXHP();pl.hunger=85;pl.bag=0;pl.stone=0;pl.mine=0;pl.inv=0;pl.atk=0;
+  pl.car=false;pl.x=CX;pl.y=CY+60;pl.hp=MAXHP();pl.hunger=85;pl.bag=0;pl.stone=0;pl.mine=0;pl.inv=0;pl.atk=0;
   for(const r of rocks){r.hp=r.max;r.regrow=0}
   for(const c of chests)c.open=false;
   S.fuel=maxFuel();
@@ -632,7 +657,7 @@ function ambient(dt){
 
 /* ---------- input ---------- */
 const keys={};
-window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='b'||e.key==='B')toggleUp();if(e.key==='t'||e.key==='T')placeTorch();if(e.key==='g'||e.key==='G')pickTorch()});
+window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='b'||e.key==='B')toggleUp();if(e.key==='t'||e.key==='T')placeTorch();if(e.key==='c'||e.key==='C')toggleCar();if(e.key==='g'||e.key==='G')pickTorch()});
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 let joy=null;
 const jb=$('jbase'),jk=$('jknob');
@@ -678,9 +703,9 @@ const TYPES={
   spitter:{name:'Roh racun',hp:N=>30+N*1.0,sp:N=>70,dmg:N=>8+N*.12,r:12,brave:.3},
   boss:{name:'Raja hutan',hp:N=>350+N*9,sp:N=>50,dmg:N=>22+N*.15,r:32,brave:.8}
 };
-function spawnMon(type,x,y){
-  const N=S.n+1,T=TYPES[type];
-  const eg=S.cont?1+(N-99)*.04:1,sc=scaleP(),bh=(S.bm?1.25:1)*eg*sc,bd=(S.bm?1.2:1)*Math.min(eg,3)*(1+(sc-1)*.5);
+function spawnMon(type,x,y,Nov){
+  const N=Nov||S.n+1,T=TYPES[type];
+  const eg=(S.cont&&!Nov)?1+(N-99)*.04:1,sc=scaleP(),bh=(S.bm?1.25:1)*eg*sc,bd=(S.bm?1.2:1)*Math.min(eg,3)*(1+(sc-1)*.5);
   const m={type,x,y,hp:T.hp(N)*D().hp*bh,max:T.hp(N)*D().hp*bh,sp:T.sp(N),dmg:T.dmg(N)*D().dmg*bd,r:T.r,brave:T.brave,cd:rnd(0,.6),face:1,hit:0,ph:Math.random()*6};
   if(N>=8&&type!=='boss'&&type!=='spitter'&&Math.random()<Math.min(.35,.1+N*.006)){m.fr=true;m.brave=Math.max(m.brave,.7);m.sp*=1.2;m.dmg*=1.2;m.hp=m.max=m.hp*1.15}
   if(type==='spitter')tip('spit','Roh racun menembak dari jauh. Kejar ia, atau berlindung di dalam rumah.');
@@ -699,6 +724,86 @@ function pickType(){
   if(N>=6&&r<.55)return'deer';
   return'wolf';
 }
+
+/* ---------- gua, haiwan, kereta ---------- */
+function caveType(w){const r=Math.random();if(w>=7&&r<.15)return'bear';if(w>=5&&r<.3)return'spitter';if(w>=4&&r<.45)return'wraith';if(w>=2&&r<.6)return'deer';return'wolf'}
+function enterCave(){
+  if(!S||S.over||S.cv)return false;
+  if(S.lv<2){toast('Capai aras 2 dahulu untuk masuk Gua Kristal.');return false}
+  if(S.t/DAY>=.4||mons.length){toast('Gua Kristal hanya boleh dimasuki pada waktu siang, apabila tiada makhluk.');return false}
+  const lvl=S.cvl+1;
+  S.cv={lvl,w:0,n:caveWaves(lvl),wait:2.2,kr:0,fin:false};
+  hide('upSheet');S.paused=false;
+  pl.x=AX;pl.y=AY+150;pl.hp=MAXHP();pl.hunger=Math.max(pl.hunger,70);pl.inv=1;cam.x=pl.x;cam.y=pl.y;
+  toast('Gua Kristal tahap '+lvl+': '+S.cv.n+' gelombang');sfx('night');
+  return true;
+}
+function exitCave(mode){
+  const c=S.cv;if(!c)return;
+  S.cv=null;mons.length=0;orbs.length=0;
+  if(mode==='win'){
+    S.cvl=c.lvl;
+    const kr=2+Math.floor(c.lvl*.9)+Math.floor(c.lvl/5)*2,st=1+(c.lvl%5===0?1:0);
+    S.kr+=kr;meta.stars+=st;saveMeta();S.stone+=15+c.lvl*5;gainXp(30+c.lvl*12);
+    pl.hp=MAXHP();sfx('mission');
+    qToast('Gua Kristal tahap '+c.lvl+' tamat! +'+kr+' kristal, +'+st+' bintang, +'+(15+c.lvl*5)+' batu');
+  }else if(mode==='faint'){
+    pl.hp=MAXHP()*.4;sfx('hurt');
+    qToast('Anda pengsan dan dibawa pulang. Kristal yang dikutip ('+c.kr+') disimpan.');
+  }else toast('Keluar dari gua. Kristal yang dikutip ('+c.kr+') disimpan.');
+  pl.x=CX;pl.y=CY+70;pl.inv=1.5;cam.x=pl.x;cam.y=pl.y;
+  sset('n99_save',snapshot());
+}
+function caveStep(dt){
+  const c=S.cv,d=dist(pl.x,pl.y,AX,AY);
+  if(d>AR-14){pl.x=AX+(pl.x-AX)/d*(AR-14);pl.y=AY+(pl.y-AY)/d*(AR-14)}
+  if(mons.length>0||c.fin)return;
+  c.wait-=dt;if(c.wait>0)return;
+  if(c.w>=c.n){c.fin=true;exitCave('win');return}
+  c.w++;c.wait=2.5;
+  const Nv=8+c.lvl*5+c.w*2,last=c.w===c.n,cnt=Math.min(16,3+c.w+Math.floor(c.lvl/2))-(last?2:0);
+  const spawnAt=ty=>{let x,y,t=0;do{const a=Math.random()*TAU,r=AR-40;x=AX+Math.cos(a)*r;y=AY+Math.sin(a)*r;t++}while(dist(x,y,pl.x,pl.y)<140&&t<12);spawnMon(ty,x,y,Nv)};
+  for(let i=0;i<cnt;i++)spawnAt(caveType(c.w));
+  if(last)spawnAt('boss');
+  toast(last?'Gelombang akhir! Penjaga gua muncul.':'Gelombang '+c.w+'/'+c.n);sfx('growl');
+}
+function petXp(p,n){p.xp+=n;const need=10+p.lv*8;if(p.lv<10&&p.xp>=need){p.xp-=need;p.lv++;toast(PETS[p.t].n+' naik aras '+p.lv);sfx('mission');puff(p.x,p.y-10,'#ffe08a',12,70)}}
+function petUpdate(dt,N){
+  S.pets.forEach((p,i)=>{
+    if(p.x===undefined){p.x=pl.x+20;p.y=pl.y+10;p.cd=0;p.face=1}
+    p.cd-=dt;
+    const mul=1+.15*(S.up.kerangka||0)+.06*(p.lv-1);
+    let tg=null,td=p.t==='drake'?270:210;
+    if(p.t!=='deer')for(const m of mons){const d=dist(pl.x,pl.y,m.x,m.y);if(d<td){td=d;tg=m}}
+    const a=i*2.1+1,hx=pl.x+Math.cos(a)*34,hy=pl.y+Math.sin(a)*20+12;
+    let gx=hx,gy=hy,sp=125+2*p.lv;
+    if(tg&&p.t==='wolf'){gx=tg.x;gy=tg.y;sp=150+4*p.lv}
+    const d=dist(p.x,p.y,gx,gy);
+    if(d>5){const sv=Math.min(d,(d>150?sp*1.8:sp)*dt);p.x+=(gx-p.x)/d*sv;p.y+=(gy-p.y)/d*sv;if(Math.abs(gx-p.x)>2)p.face=gx>p.x?1:-1}
+    if(d>480){p.x=pl.x;p.y=pl.y}
+    if(tg&&p.cd<=0){
+      if(p.t==='wolf'&&dist(p.x,p.y,tg.x,tg.y)<tg.r+15){
+        const dm=Math.round((8+3.2*p.lv+.25*N)*mul);tg.hp-=dm;tg.hit=.15;p.cd=.8;
+        floatText(tg.x,tg.y-tg.r*2-6,'-'+dm,'#ffd0a0');puff(tg.x,tg.y,'#c8d0e0',4,60);sfx('hit');petXp(p,1);
+      }else if(p.t==='drake'){
+        const dm=Math.round((9+3.4*p.lv+.3*N)*mul);tg.hp-=dm;tg.hit=.15;p.cd=1.2;
+        fx.push({k:'l',x:p.x,y:p.y-12,x2:tg.x,y2:tg.y-tg.r,life:.18});
+        puff(tg.x,tg.y-6,'#ff8a2a',8,70);floatText(tg.x,tg.y-tg.r*2-6,'-'+dm,'#ffb070');sfx('tower');petXp(p,1);
+      }
+    }
+    if(p.t==='deer'&&pl.hp<MAXHP()&&dist(p.x,p.y,pl.x,pl.y)<115){
+      pl.hp=Math.min(MAXHP(),pl.hp+(2+.5*p.lv)*mul*dt);p.hx=(p.hx||0)+dt;
+      if(p.hx>=2){p.hx=0;petXp(p,1);puff(pl.x,pl.y-26,'#ffe08a',3,30)}
+    }
+  });
+}
+function toggleCar(){
+  if(!S||S.over||S.paused)return;
+  if(S.car<1){toast('Bina kereta di Misi dahulu.');return}
+  pl.car=!pl.car;sfx('click');puff(pl.x,pl.y,'#d8dce4',8,60);
+  if(pl.car)tip('car','Kereta laju melanggar makhluk. Tidak boleh menebang atau mengikis semasa memandu.');
+}
+const buildCar=mkBuild('car',CARST,()=>S.ws>=1,[WX,WY],'Kereta',()=>toast('Kereta lumba siap! Tekan butang Kereta untuk memandu.'));
 
 /* ---------- game events ---------- */
 function nightStart(){
@@ -918,7 +1023,7 @@ const hide=id=>$(id).classList.remove('on');
 /* ---------- update ---------- */
 function update(dt){
   if(!S||S.over||S.paused)return;
-  S.t+=dt;
+  if(!S.cv)S.t+=dt;
   if(S.t>=DAY){S.t-=DAY;dawn();if(S.over)return}
   const pr=S.t/DAY;
   if(!S.dw&&pr>=.42&&pr<.5){S.dw=true;toast('Malam hampir tiba. Pulang ke unggun.')}
@@ -936,7 +1041,7 @@ function update(dt){
 
   /* player */
   const [ix,iy]=inputVec();
-  const spd=130*(1+.07*S.up.boots+.04*pk('langkah')+.012*(S.lv-1));
+  const spd=130*(1+.07*S.up.boots+.04*pk('langkah')+.012*(S.lv-1))*(pl.car?1+.45*S.car:1);
   pl.x=clamp(pl.x+ix*spd*dt,30,W-30);pl.y=clamp(pl.y+iy*spd*dt,30,H-30);
   if(Math.abs(ix)>.1)pl.face=ix>0?1:-1;
   if(ix||iy)pl.wob+=dt*12;
@@ -961,7 +1066,7 @@ function update(dt){
     const L=grid[gx+gy*40];if(!L)continue;
     for(const t of L){if(t.hp<=0)continue;const d=dist(pl.x,pl.y,t.x,t.y);if(d<nd){nd=d;near=t}}
   }
-  if(near&&pl.chop<=0){
+  if(near&&pl.chop<=0&&!pl.car){
     if(pl.bag>=bagCap()){
       S.bagWarn-=dt;
       if(S.bagWarn<=0){toast('Beg penuh. Bawa ke unggun.');S.bagWarn=6}
@@ -981,7 +1086,7 @@ function update(dt){
       if(r.hp<=0||Math.abs(r.x-pl.x)>40||Math.abs(r.y-pl.y)>40)continue;
       const d=dist(pl.x,pl.y,r.x,r.y);if(d<rd){rd=d;nr=r}
     }
-    if(nr&&pl.mine<=0){
+    if(nr&&pl.mine<=0&&!pl.car){
       if(pl.stone>=stoneCap()){
         S.mineWarn-=dt;
         if(S.mineWarn<=0){toast('Beg batu penuh. Bawa ke unggun atau rumah.');S.mineWarn=6}
@@ -1064,7 +1169,7 @@ function update(dt){
   let burning=0;
 
   /* spawn */
-  if(night){
+  if(night&&!S.cv){
     S.spawnT-=dt;
     const cap=Math.round(Math.min(6+Math.floor(N/2.2),42)*(S.bm?1.3:1));
     if(S.spawnT<=0&&mons.length<cap){S.spawnT=Math.max(.5,2.6-N*.022)*D().sp*(S.bm?.62:1);spawnRing(pickType());sfx('growl')}
@@ -1117,9 +1222,35 @@ function update(dt){
       if(tg.hp<=0){pl.hunger=Math.min(100,pl.hunger+(tg.type==='boss'?40:6));floatText(tg.x,tg.y-20,'+daging','#e8a07a')}
     }
   }
+  /* pets, cave, car, lightning */
+  petUpdate(dt,N);
+  if(S.cv)caveStep(dt);
+  for(const m of mons)m.rm=(m.rm||0)-dt;
+  if(pl.car&&(ix||iy)){
+    for(const m of mons){
+      if(m.rm>0||dist(pl.x,pl.y,m.x,m.y)>m.r+17)continue;
+      const dm=Math.round(18+9*S.car+2*(S.lv-1)+.2*N),dd=dist(pl.x,pl.y,m.x,m.y)||1;
+      m.hp-=dm;m.hit=.15;m.rm=.6;m.x+=(m.x-pl.x)/dd*(m.type==='boss'?10:34);m.y+=(m.y-pl.y)/dd*(m.type==='boss'?10:34);
+      floatText(m.x,m.y-m.r*2-6,'-'+dm,'#ffd0a0');puff(m.x,m.y,'#d8dce4',6,70);sfx('hit');
+    }
+  }
+  if(S.up.kilat>0){
+    S.zapT-=dt;
+    if(S.zapT<=0){
+      let zb=null,zd=270;
+      for(const m of mons){const d=dist(pl.x,pl.y,m.x,m.y);if(d<zd){zd=d;zb=m}}
+      if(zb){
+        S.zapT=Math.max(1.5,6-.5*S.up.kilat);
+        const dm=Math.round(22+6*S.up.kilat+1.5*(S.lv-1)+.2*N);zb.hp-=dm;zb.hit=.2;
+        fx.push({k:'l',x:zb.x+8,y:zb.y-150,x2:zb.x,y2:zb.y-zb.r,life:.22});
+        puff(zb.x,zb.y-6,'#cfe3ff',8,70);floatText(zb.x,zb.y-zb.r*2-10,'-'+dm,'#bfe0ff');sfx('tower');
+      }else S.zapT=.4;
+    }
+  }
+  if(S.lv>=2)tip('cave','Gua Kristal dibuka! Buka Menu, tab Dunia.');
   for(let i=mons.length-1;i>=0;i--){
     if(mons[i].hp<=0){
-      const m=mons[i];S.kills++;gainXp(Math.round((XPV[m.type]||5)*(1+S.n*.03)));sfx('kill');puff(m.x,m.y,'#9bb0c8',10,70);
+      const m=mons[i];S.kills++;if(S.cv&&Math.random()<.14){S.cv.kr++;S.kr++;floatText(m.x,m.y-34,'+1 kristal','#9ad7ff')}gainXp(Math.round((XPV[m.type]||5)*(1+S.n*.03)));sfx('kill');puff(m.x,m.y,'#9bb0c8',10,70);
       if(S.bm){S.stock+=2;floatText(m.x,m.y-28,'+2 kayu','#ff9a7a')}
       if(m.elite){meta.stars++;saveMeta();qToast('Beruang purba tewas. +1 bintang')}
       if(m.type==='boss'){S.stock+=30;S.bk++;meta.stars+=2;saveMeta();toast('Raja hutan tewas. +30 kayu, +2 bintang')}
@@ -1129,7 +1260,7 @@ function update(dt){
 
   /* fuel */
   const drain=((night?1.8:.75)*(1+.03*S.n)*(S.rain&&S.house<4?1.35:1)*(S.house>=4?.8:1)+burning*.25)*D().fuel;
-  S.fuel=Math.max(0,S.fuel-drain*dt);
+  S.fuel=Math.max(0,S.fuel-drain*dt*(S.cv?0:1));
   for(let i=S.torches.length-1;i>=0;i--){const tq=S.torches[i];tq.t-=dt;if(tq.t<=0){puff(tq.x,tq.y-10,'rgba(180,180,190,.6)',5,25);S.torches.splice(i,1)}}
   S.refT-=dt;
   if(S.refT<=0&&S.fuel<=maxFuel()-10&&S.stock>=1){S.stock--;S.fuel+=10;S.refT=.2}
@@ -1138,7 +1269,7 @@ function update(dt){
 
   if(S.house>=4&&S.fuel>0&&Math.random()<dt*3)fx.push({k:'p',x:HOUSE.x1-23,y:HOUSE.y0-48,vx:rnd(-6,6),vy:rnd(-26,-14),life:rnd(1,1.8),col:'rgba(210,210,220,.55)',r:rnd(2,4)});
   checkMissions();
-  if(pl.hp<=0)die();
+  if(pl.hp<=0){if(S.cv)exitCave('faint');else die()}
 
   /* fx */
   for(let i=fx.length-1;i>=0;i--){
@@ -1166,6 +1297,44 @@ function drawBush(b){
   if(b.has){circ(b.x-5,b.y-5,2.4,'#e0566b');circ(b.x+4,b.y-9,2.4,'#e0566b');circ(b.x+7,b.y-2,2.4,'#e0566b')}
 }
 const KID_COLS=['#e0a42f','#4aa3c7','#c75a8a','#7fbf5a','#d9633a','#8e7ad6'];
+function drawCaveGround(camx,camy,vw,vh){
+  if(AX+AR<camx||AX-AR>camx+vw||AY+AR<camy||AY-AR>camy+vh)return;
+  const g=ctx.createRadialGradient(AX,AY,20,AX,AY,AR);g.addColorStop(0,'#3a2a66');g.addColorStop(1,'#1b1236');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(AX,AY,AR,0,TAU);ctx.fill();
+  ctx.strokeStyle='rgba(154,123,255,.55)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(AX,AY,AR,0,TAU);ctx.stroke();
+  ctx.strokeStyle='rgba(154,123,255,.18)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(AX,AY,AR*.55,0,TAU);ctx.stroke();
+  const t=performance.now()/500;
+  for(let i=0;i<16;i++){
+    const a=i/16*TAU,x=AX+Math.cos(a)*(AR-6),y=AY+Math.sin(a)*(AR-6),h=16+(i%3)*7,pu=.5+.5*Math.sin(t+i);
+    ctx.fillStyle='rgba(154,123,255,'+(.25+.25*pu)+')';ctx.beginPath();ctx.arc(x,y-h*.5,h*.9,0,TAU);ctx.fill();
+    ctx.fillStyle=i%2?'#9ad7ff':'#b79bff';ctx.beginPath();ctx.moveTo(x-6,y);ctx.lineTo(x,y-h);ctx.lineTo(x+6,y);ctx.closePath();ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.moveTo(x-2,y-2);ctx.lineTo(x,y-h);ctx.lineTo(x+1,y-2);ctx.closePath();ctx.fill();
+  }
+  ctx.font='700 18px "Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.fillStyle='rgba(200,180,255,.8)';
+  ctx.fillText('GUA KRISTAL',AX,AY-AR-12);
+}
+function drawPet(p){
+  const bob=Math.sin(performance.now()/160+p.y)*1.2,f=p.face||1,sc=.9+.04*p.lv;
+  ell(p.x,p.y+3,9*sc,3.5*sc,'rgba(0,0,0,.3)');
+  if(p.t==='wolf'){
+    ell(p.x,p.y-6+bob,10*sc,6*sc,'#8d949c');circ(p.x+f*9*sc,p.y-10+bob,5.2*sc,'#a3aab2');
+    ctx.fillStyle='#6a7078';ctx.beginPath();ctx.moveTo(p.x+f*7*sc,p.y-14+bob);ctx.lineTo(p.x+f*9*sc,p.y-21*sc+bob);ctx.lineTo(p.x+f*12*sc,p.y-14+bob);ctx.fill();
+    ctx.strokeStyle='#8d949c';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(p.x-f*9*sc,p.y-7+bob);ctx.lineTo(p.x-f*17*sc,p.y-13+bob);ctx.stroke();
+    circ(p.x+f*11*sc,p.y-11+bob,1.1,'#1a1a1a');
+  }else if(p.t==='deer'){
+    ell(p.x,p.y-8+bob,9*sc,6*sc,'#d9a441');circ(p.x+f*8*sc,p.y-17+bob,4.6*sc,'#e8bf62');
+    ctx.fillStyle='#8a6a42';ctx.fillRect(p.x-5*sc,p.y-4,2,6);ctx.fillRect(p.x+3*sc,p.y-4,2,6);
+    ctx.strokeStyle='#fff3c0';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(p.x+f*7*sc,p.y-21*sc+bob);ctx.lineTo(p.x+f*4*sc,p.y-29*sc+bob);ctx.moveTo(p.x+f*9*sc,p.y-21*sc+bob);ctx.lineTo(p.x+f*12*sc,p.y-29*sc+bob);ctx.stroke();
+    circ(p.x+f*10*sc,p.y-17+bob,1,'#1a1a1a');
+  }else{
+    const w=Math.sin(performance.now()/90)*4;
+    ctx.fillStyle='#a48df0';ctx.beginPath();ctx.moveTo(p.x,p.y-12+bob);ctx.lineTo(p.x-13*sc,p.y-22+w+bob);ctx.lineTo(p.x-4,p.y-6+bob);ctx.fill();
+    ctx.beginPath();ctx.moveTo(p.x,p.y-12+bob);ctx.lineTo(p.x+13*sc,p.y-22+w+bob);ctx.lineTo(p.x+4,p.y-6+bob);ctx.fill();
+    ell(p.x,p.y-9+bob,8*sc,6*sc,'#7a5bd6');circ(p.x+f*8*sc,p.y-14+bob,4.4*sc,'#8d70e8');
+    circ(p.x+f*10*sc,p.y-15+bob,1,'#fff');circ(p.x+f*13*sc,p.y-12+bob,1.6+Math.random(),'rgba(255,150,50,.85)');
+  }
+  ctx.font='700 10px "Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.fillStyle='rgba(255,240,200,.85)';ctx.fillText('Aras '+p.lv,p.x,p.y-26*sc);
+}
 function drawKid(k){
   const bob=k.st==='lost'?Math.sin(performance.now()/300+k.ph)*1.5:0;
   ell(k.x,k.y+3,7,3,'rgba(0,0,0,.3)');
@@ -1191,6 +1360,12 @@ function drawPlayer(){
   circ(pl.x,pl.y-22+bob,7,'#e8bb94');
   ctx.fillStyle='#2a1c14';ctx.beginPath();ctx.arc(pl.x,pl.y-24+bob,7,Math.PI,TAU);ctx.fill();
   circ(pl.x+pl.face*2.5,pl.y-22+bob,1.1,'#1a1a1a');
+  if(pl.car){
+    const w=24+S.car*3,cc=['#8a6a42','#7d8791','#d2402f'][Math.max(0,S.car-1)];
+    ctx.fillStyle=cc;ctx.fillRect(pl.x-w/2,pl.y-9,w,11);ctx.fillRect(pl.x-w/4,pl.y-15,w/2,7);
+    ctx.fillStyle='rgba(180,220,255,.7)';ctx.fillRect(pl.x-w/4+2,pl.y-14,w/2-4,4);
+    circ(pl.x-w/2+5,pl.y+3,4.4,'#1a1a1a');circ(pl.x+w/2-5,pl.y+3,4.4,'#1a1a1a');circ(pl.x-w/2+5,pl.y+3,1.6,'#aaa');circ(pl.x+w/2-5,pl.y+3,1.6,'#aaa');
+  }
   ctx.strokeStyle='#8a6a42';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(pl.x+pl.face*9,pl.y-4+bob);ctx.lineTo(pl.x+pl.face*15,pl.y-24+bob);ctx.stroke();
   ctx.fillStyle=AXC[S.axt];ctx.beginPath();ctx.moveTo(pl.x+pl.face*15,pl.y-24+bob);ctx.lineTo(pl.x+pl.face*13,pl.y-30+bob);ctx.lineTo(pl.x+pl.face*17,pl.y-28+bob);ctx.fill();
 }
@@ -1472,6 +1647,7 @@ function drawMinimap(){
   mx.fillStyle='#ffe08a';for(const q of kids)if(q.st!=='safe'){mx.beginPath();mx.arc(q.x*k,q.y*k,2.5,0,TAU);mx.fill()}
   mx.fillStyle='#ffb35c';for(const tq of S.torches)mx.fillRect(tq.x*k-1,tq.y*k-1,2,2);
   mx.fillStyle='#ff4a36';for(const m of mons)if(dist(m.x,m.y,pl.x,pl.y)<650)mx.fillRect(m.x*k-1,m.y*k-1,2.4,2.4);
+  mx.fillStyle='#9a7bff';mx.beginPath();mx.arc(AX*k,AY*k,3.6,0,TAU);mx.fill();
   mx.fillStyle='#fff';mx.beginPath();mx.arc(pl.x*k,pl.y*k,2.6,0,TAU);mx.fill();
 }
 function drawBossBar(){
@@ -1531,7 +1707,7 @@ function render(){
   for(const t of trees){if(t.hp<=0&&t.x>camx-30&&t.x<camx+vw+30&&t.y>camy-30&&t.y<camy+vh+30){ell(t.x,t.y,7,3.5,'#4a3626')}}
   drawHouseGround();
   drawWorkshopGround();
-  drawSawGround();drawVillageGround();drawPosGround();
+  drawSawGround();drawVillageGround();drawPosGround();drawCaveGround(camx,camy,vw,vh);
   /* safe ring */
   const Rs=safeR();
   if(Rs>0){ctx.strokeStyle='rgba(255,170,80,.22)';ctx.lineWidth=2;ctx.setLineDash([8,8]);ctx.beginPath();ctx.arc(CX,CY,Rs,0,TAU);ctx.stroke();ctx.setLineDash([])}
@@ -1546,6 +1722,7 @@ function render(){
     ents.push([q.y,3,q]);
   }
   ents.push([pl.y,4,pl]);
+  for(const q of S.pets)if(q.x!==undefined)ents.push([q.y,13,q]);
   ents.push([HOUSE.y1,5,null]);
   ents.push([WSR.y1,8,null]);ents.push([SMR.y1,9,null]);ents.push([VR.y1,10,null]);
   for(let i=0;i<S.pw;i++)ents.push([TWS[i][1],12,TWS[i]]);
@@ -1553,7 +1730,7 @@ function render(){
   for(const c of chests)if(c.x>camx-30&&c.x<camx+vw+30&&c.y>camy-20&&c.y<camy+vh+40)ents.push([c.y,7,c]);
   ents.sort((a,b)=>a[0]-b[0]);
   for(const e of ents){
-    if(e[1]===0)drawTree(e[2]);else if(e[1]===1)drawBush(e[2]);else if(e[1]===2)drawMon(e[2]);else if(e[1]===3)drawKid(e[2]);else if(e[1]===5)drawHouseUpper();else if(e[1]===6)drawTorch(e[2]);else if(e[1]===7)drawChest(e[2]);else if(e[1]===8)drawWorkshopUpper();else if(e[1]===9)drawSawUpper();else if(e[1]===10)drawVillageUpper();else if(e[1]===12)drawPos(e[2]);else drawPlayer();
+    if(e[1]===0)drawTree(e[2]);else if(e[1]===13)drawPet(e[2]);else if(e[1]===1)drawBush(e[2]);else if(e[1]===2)drawMon(e[2]);else if(e[1]===3)drawKid(e[2]);else if(e[1]===5)drawHouseUpper();else if(e[1]===6)drawTorch(e[2]);else if(e[1]===7)drawChest(e[2]);else if(e[1]===8)drawWorkshopUpper();else if(e[1]===9)drawSawUpper();else if(e[1]===10)drawVillageUpper();else if(e[1]===12)drawPos(e[2]);else drawPlayer();
   }
 
   /* darkness */
@@ -1570,6 +1747,7 @@ function render(){
     else hole(dctx,CX,CY,50,.6);
     hole(dctx,pl.x,pl.y,85+24*S.up.lamp,.92);
     if(S.house>=4)hole(dctx,HX,HY,125,.6);
+    hole(dctx,AX,AY,AR,.7);
     if(S.ws>=3)hole(dctx,WX,WY,95,.55);
     for(let i=0;i<S.pw;i++)hole(dctx,TWS[i][0],TWS[i][1]-20,70,.45);
     if(S.vl>=1)hole(dctx,VX,VY,100,.55);if(S.sm>=2)hole(dctx,SMX,SMY,85,.5);
@@ -1636,13 +1814,15 @@ function hud(){
   E.stn.textContent=S.stone+(pl.stone?'+'+pl.stone:'');
   $('pickBtn').style.display=nearestTorch()?'flex':'none';
   $('torchN').textContent=S.torches.length+'/'+maxT();$('torchBtn').style.opacity=S.stock>=TORCH_COST?1:.45;
-  E.mline.textContent=nextMission();
+  E.mline.textContent=S.cv?('Gua Kristal tahap '+S.cv.lvl+': gelombang '+Math.max(1,S.cv.w)+'/'+S.cv.n+' | makhluk '+mons.length+' | kristal '+S.cv.kr):nextMission();
+  $('carBtn').style.display=S.car>=1?'flex':'none';$('carBtn').textContent=pl.car?'Turun':'Kereta';
+  $('exitCave').style.display=S.cv?'flex':'none';
   E.tlm.style.left=(p*100)+'%';
 }
 
 /* ---------- upgrade sheet ---------- */
 function renderUp(){
-  $('upStock').textContent=S.stock;$('upStone').textContent=S.stone;
+  $('upStock').textContent=S.stock;$('upStone').textContent=S.stone;$('upKr').textContent=S.kr;
   const L=$('upList');L.innerHTML='';const T=document.createElement('div');
   stageBlock(T,'Tempa kapak','Kapak semasa: '+AXN[S.axt]+'. Setiap jenis kapak menebang lebih laju, memberi lebih banyak kayu dan lebih kuat melawan makhluk.',AXST,S.axt,axOk(),buildAx);
   {
@@ -1654,12 +1834,12 @@ function renderUp(){
   }
   if(S.ws>0){const nt=document.createElement('p');nt.style.cssText='margin:0;font-size:16px;color:#ff9a3c';nt.textContent='Diskaun bengkel: '+S.ws*10+'% untuk semua naik taraf';L.appendChild(nt)}
   for(const u of UPG){
-    const lv=S.up[u.id],maxed=lv>=u.max,c=Math.ceil(u.cost(lv)*(1-.1*S.ws)),pool=u.stone?S.stone:S.stock;
+    const lv=S.up[u.id],maxed=lv>=u.max,c=Math.ceil(u.cost(lv)*(u.kr?1:1-.1*S.ws)),pool=u.kr?S.kr:u.stone?S.stone:S.stock;
     const row=document.createElement('div');row.className='up';
     row.innerHTML='<h3>'+u.n+'<span>Tahap '+lv+'/'+u.max+'</span></h3><p>'+u.d+'</p>';
     const b=document.createElement('button');
-    b.textContent=maxed?'Penuh':c+(u.stone?' batu':' kayu');b.disabled=maxed||pool<c;
-    b.onclick=()=>{if(pool>=c&&!maxed){if(u.stone)S.stone-=c;else S.stock-=c;S.up[u.id]++;sfx('buy');if(u.id==='fire')S.fuel=Math.min(maxFuel(),S.fuel+40);renderUp()}};
+    b.textContent=maxed?'Penuh':c+(u.kr?' kristal':u.stone?' batu':' kayu');b.disabled=maxed||pool<c;
+    b.onclick=()=>{if(pool>=c&&!maxed){if(u.kr)S.kr-=c;else if(u.stone)S.stone-=c;else S.stock-=c;S.up[u.id]++;sfx('buy');if(u.id==='fire')S.fuel=Math.min(maxFuel(),S.fuel+40);renderUp()}};
     row.appendChild(b);row.dataset.done=maxed?'1':'';T.appendChild(row);
   }
   const kids=[...T.children];
@@ -1685,7 +1865,7 @@ function stageBlock(L,title,intro,stages,cur,unlocked,build){
   L.appendChild(h);
 }
 function renderMis(){
-  $('upStock').textContent=S.stock;$('upStone').textContent=S.stone;
+  $('upStock').textContent=S.stock;$('upStone').textContent=S.stone;$('upKr').textContent=S.kr;
   const L=$('upList');L.innerHTML='';const T=document.createElement('div');
   stageBlock(T,'Bina rumah','Tapak rumah di sebelah timur unggun. Tebang pokok untuk kayu, kikis batu untuk batu, kemudian bina tahap demi tahap.',STAGES,S.house,true,buildStage);
   stageBlock(T,'Bina bengkel',S.house>=4?'Tapak bengkel di bawah rumah. Setiap tahap menjadikan naik taraf lebih murah.':'Siapkan rumah dahulu untuk membuka misi ini.',WSTAGES,S.ws,S.house>=4,buildWs);
@@ -1699,6 +1879,7 @@ function renderMis(){
     b.onclick=()=>{if(S.stock>=c){S.stock-=c;S.ph[i]=m2;sfx('build');renderMis()}};
     row.appendChild(b);T.appendChild(row);
   }
+  stageBlock(T,'Bina kereta',S.ws>=1?'Bina di bengkel. Kereta lebih laju dan melanggar makhluk di jalan.':'Siapkan bengkel tahap 1 dahulu.',CARST,S.car,S.ws>=1,buildCar);
   stageBlock(T,'Bina kampung',(S.house>=4&&S.ks>=3)?'Tapak kampung di barat unggun.':'Siapkan rumah dan selamatkan 3 kanak-kanak.',VLST,S.vl,S.house>=4&&S.ks>=3,buildVl);
   const tk=[...T.children];
   for(const e of tk.filter(e=>!e.dataset.done))L.appendChild(e);
@@ -1715,9 +1896,31 @@ function renderMis(){
   const dn=tk.filter(e=>e.dataset.done);
   if(dn.length){const hh=document.createElement('p');hh.style.cssText='margin:10px 0 0;font-size:15px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(236,228,207,.5)';hh.textContent='Bangunan siap';L.appendChild(hh);for(const e of dn)L.appendChild(e)}
 }
+function renderWorld(){
+  $('upStock').textContent=S.stock;$('upStone').textContent=S.stone;$('upKr').textContent=S.kr;
+  const L=$('upList');L.innerHTML='';
+  const lvl=S.cvl+1,h=document.createElement('div');h.className='mis';
+  h.innerHTML='<h3>Gua Kristal<span>Tahap '+lvl+'</span></h3><p>Lawan '+caveWaves(lvl)+' gelombang makhluk dalam gua. Kalau pengsan, anda tidak kalah, hanya dibawa pulang. Menang untuk dapat kristal, bintang dan batu. Boleh dimasuki waktu siang sahaja dan perlu aras 2.</p>';
+  L.appendChild(h);
+  const row=document.createElement('div');row.className='up';
+  row.innerHTML='<h3>Masuk gua<span>'+(S.cvl?'Tamat '+S.cvl+' kali':'Belum pernah')+'</span></h3><p>Kristal digunakan untuk menetas haiwan dan naik taraf khas.</p>';
+  const b=document.createElement('button');b.textContent='Masuk';b.disabled=S.lv<2;b.onclick=()=>{enterCave()};
+  row.appendChild(b);L.appendChild(row);
+  const h2=document.createElement('div');h2.className='mis';
+  h2.innerHTML='<h3>Haiwan peliharaan<span>'+S.pets.length+'/3</span></h3><p>Haiwan mengikut anda dan membantu melawan makhluk. Ia naik aras sendiri dan tidak boleh cedera.</p>';
+  L.appendChild(h2);
+  for(const t in PETS){
+    const P=PETS[t],own=S.pets.find(q=>q.t===t),r=document.createElement('div');r.className='up';
+    r.innerHTML='<h3>'+P.n+'<span>'+(own?'Aras '+own.lv+'/10':'Belum ada')+'</span></h3><p>'+P.d+(own?' ('+own.xp+'/'+(10+own.lv*8)+' pengalaman)':'')+'</p>';
+    const bt=document.createElement('button');
+    if(own){bt.textContent='Dimiliki';bt.disabled=true}
+    else{bt.textContent=P.c+' kristal';bt.disabled=S.kr<P.c;bt.onclick=()=>{if(S.kr>=P.c){S.kr-=P.c;S.pets.push({t,lv:1,xp:0});sfx('mission');toast(P.n+' menetas dan mengikut anda!');sset('n99_save',snapshot());renderWorld()}}}
+    r.appendChild(bt);L.appendChild(r);
+  }
+}
 function renderTab(){
-  $('tabUp').classList.toggle('on',tab==='up');$('tabMis').classList.toggle('on',tab==='mis');
-  if(tab==='up')renderUp();else renderMis();
+  $('tabUp').classList.toggle('on',tab==='up');$('tabMis').classList.toggle('on',tab==='mis');$('tabWorld').classList.toggle('on',tab==='world');
+  if(tab==='up')renderUp();else if(tab==='world')renderWorld();else renderMis();
 }
 function toggleUp(){
   if(!S||S.over||$('menu').classList.contains('on'))return;
@@ -1725,7 +1928,8 @@ function toggleUp(){
   else{S.paused=true;renderTab();show('upSheet')}
 }
 $('upBtn').onclick=()=>{sfx('click');toggleUp()};$('upClose').onclick=toggleUp;
-$('tabUp').onclick=()=>{tab='up';renderTab()};$('tabMis').onclick=()=>{tab='mis';renderTab()};
+$('tabUp').onclick=()=>{tab='up';renderTab()};$('tabMis').onclick=()=>{tab='mis';renderTab()};$('tabWorld').onclick=()=>{tab='world';renderTab()};
+$('carBtn').onclick=toggleCar;$('exitCave').onclick=()=>exitCave('quit');
 $('mline').onclick=()=>{tab='mis';toggleUp()};
 $('spd').onclick=()=>{sfx('click');if(!S)return;S.speed=S.speed%3+1;$('spd').textContent='x'+S.speed};
 
@@ -1853,7 +2057,7 @@ function boot(d){
   requestAnimationFrame(loop);
 }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){var hadSW=!!navigator.serviceWorker.controller;
-  var BUILD='30nov-b';
+  var BUILD='3dis-a';
   function chkVer(){
     if(!navigator.onLine)return;
     fetch('index.html?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
