@@ -30,10 +30,20 @@ header h1 span{color:var(--gold)}
 .tools{display:flex;gap:8px;padding:6px 16px 4px;align-items:center}
 .search{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--text);outline:none;min-width:0}
 .search::placeholder{color:var(--mute)}
-.tabs{display:flex;gap:8px;padding:6px 16px 8px}
+.tabs{display:flex;gap:8px;padding:6px 16px 8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;white-space:nowrap}
+.tab.newpl{background:transparent;border:1px dashed var(--line);color:var(--gold)}
+.plbar{display:flex;gap:8px;padding:0 16px 8px;align-items:center}
+.plbar .add{padding:8px 14px;font-size:.88rem}
+.plbar .icbtn{width:36px;height:36px;font-size:1rem}
+.repseg{display:flex;align-items:center;gap:6px;margin:4px 0 14px;justify-content:center}
+.repseg span{color:var(--mute);font-size:.82rem;margin-right:2px}
+.repseg button{padding:7px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:.82rem;font-weight:600;color:var(--mute)}
+.repseg button.on{border-color:var(--gold);color:var(--gold);background:#e8c26a1a}
 .tab{padding:7px 14px;border-radius:999px;background:var(--card);color:var(--mute);font-weight:600;font-size:.9rem}
 .tab.on{background:var(--text);color:var(--bg)}
-.count{margin-left:auto;color:var(--mute);font-size:.85rem;align-self:center}
+.count{margin-left:auto;flex:0 0 auto;padding-left:6px;color:var(--mute);font-size:.85rem;align-self:center}
 #list{flex:1;padding:0 8px 220px;margin:0;list-style:none}
 .song{display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px}
 .song:active{background:var(--card)}
@@ -116,10 +126,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
     <button class="add" id="addBtn">＋ Tambah</button>
   </header>
   <div class="tools"><input class="search" id="q" type="search" placeholder="Cari lagu atau penyanyi"></div>
-  <div class="tabs">
-    <button class="tab on" data-v="all">Semua</button>
-    <button class="tab" data-v="fav">♥ Kegemaran</button>
+  <div class="tabs" id="tabs"></div>
+  <div class="plbar" id="plbar" hidden>
+    <button class="add" id="plPlay">▶ Main senarai</button>
+    <button class="icbtn" id="plShuf" aria-label="Main rawak">🔀</button>
     <span class="count" id="count"></span>
+    <button class="icbtn" id="plEdit" aria-label="Urus senarai">⋯</button>
   </div>
   <ul id="list"></ul>
 </div>
@@ -156,6 +168,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
     <button class="pbtn" id="next" aria-label="Seterusnya">⏭</button>
     <button class="pbtn sm" id="rep" aria-label="Ulang">🔁</button>
   </div>
+  <div class="repseg"><span>Ulang:</span><button data-r="0">Tutup</button><button data-r="2">🔂 1 lagu</button><button data-r="1">🔁 Senarai</button></div>
   <div class="frow">
     <button class="chip" id="outBtn">🔊 Pilih bunyi keluar</button>
     <button class="chip" id="sleepBtn">🌙 <span id="sleepTxt">Pemasa tidur</span></button>
@@ -251,11 +264,61 @@ $('#file').onchange=async e=>{
 };
 
 /* ---------- List ---------- */
+let playlists=[];
+const savePL=()=>S.set('playlists',playlists);
+const curPL=()=>view.startsWith('pl:')?playlists.find(p=>p.id===view.slice(3)):null;
 function filtered(){
-  const q=query.toLowerCase();
-  return songs.filter(s=>(view==='all'||s.fav)&&(!q||(s.title+' '+s.artist+' '+s.album).toLowerCase().includes(q)))
-    .sort((a,b)=>a.title.localeCompare(b.title,'ms',{sensitivity:'base'}));
+  const q=query.toLowerCase();const m=s=>!q||(s.title+' '+s.artist+' '+s.album).toLowerCase().includes(q);
+  const pl=curPL();
+  if(pl)return pl.ids.map(id=>songs.find(s=>s.id===id)).filter(s=>s&&m(s));
+  return songs.filter(s=>(view==='all'||s.fav)&&m(s)).sort((a,b)=>a.title.localeCompare(b.title,'ms',{sensitivity:'base'}));
 }
+function viewName(v){if(v==='all')return 'Semua lagu';if(v==='fav')return 'Kegemaran';const p=playlists.find(x=>'pl:'+x.id===v);return p?p.name:'Semua lagu'}
+function renderTabs(){
+  if(view.startsWith('pl:')&&!curPL())view='all';
+  const t=[['all','Semua'],['fav','♥ Kegemaran'],...playlists.map(p=>['pl:'+p.id,'🎵 '+p.name])];
+  $('#tabs').innerHTML=t.map(([v,n])=>`<button class="tab${v===view?' on':''}" data-v="${esc(v)}">${esc(n)}</button>`).join('')+`<button class="tab newpl" id="newPl">＋ Senarai baru</button>`;
+  $('#plbar').hidden=false;
+  $('#plEdit').hidden=!curPL();
+}
+$('#tabs').onclick=e=>{
+  if(e.target.closest('#newPl')){newPlaylist();return}
+  const b=e.target.closest('.tab');if(!b)return;view=b.dataset.v;renderTabs();render();
+};
+function newPlaylist(addId){
+  sheet(`<h2>Senarai main baru</h2><input class="search" id="pn" style="width:100%" placeholder="Contoh: Lagu pagi, Nasyid, Senaman" maxlength="40"><button class="sbtn main" id="ps">Cipta</button>`,el=>{
+    const i=el.querySelector('#pn');setTimeout(()=>i.focus(),250);
+    const go=()=>{const n=i.value.trim();if(!n){toast('Taip nama senarai');return}
+      const p={id:'p'+Date.now().toString(36),name:n,ids:addId?[addId]:[]};playlists.push(p);savePL();closeSheet();
+      if(addId){toast(`✅ Ditambah ke "${n}"`);renderTabs()}else{view='pl:'+p.id;renderTabs();render();toast('Senarai dicipta. Tekan ⋯ pada lagu untuk tambah ke senarai ini.',3500)}};
+    el.querySelector('#ps').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};
+  });
+}
+function addToPlaylistMenu(id){
+  sheet(`<h2>Tambah ke senarai main</h2>${playlists.map(p=>`<button class="sbtn" data-p="${p.id}">🎵 ${esc(p.name)} <span style="color:var(--mute);font-weight:400">(${p.ids.length})${p.ids.includes(id)?' ✓ sudah ada':''}</span></button>`).join('')}<button class="sbtn" id="pnew" style="color:var(--gold)">＋ Senarai baru</button>`,el=>{
+    el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=playlists.find(x=>x.id===b.dataset.p);if(!p.ids.includes(id)){p.ids.push(id);savePL();toast(`✅ Ditambah ke "${p.name}"`)}else toast('Lagu sudah ada dalam senarai ini');closeSheet();render()});
+    el.querySelector('#pnew').onclick=()=>newPlaylist(id);
+  });
+}
+function playlistMenu(){
+  const p=curPL();if(!p)return;
+  sheet(`<h2>🎵 ${esc(p.name)}</h2>
+    <button class="sbtn" id="q1">✏️ Tukar nama senarai</button>
+    <button class="sbtn danger" id="q2">🗑 Padam senarai ini</button>
+    <div class="note">Padam senarai tidak memadam lagu. Untuk susun semula, buang lagu dan tambah semula mengikut urutan yang anda mahu.</div>`,el=>{
+    el.querySelector('#q1').onclick=()=>sheet(`<h2>Tukar nama senarai</h2><input class="search" id="pn" style="width:100%" value="${esc(p.name)}" maxlength="40"><button class="sbtn main" id="ps">Simpan</button>`,e2=>{e2.querySelector('#ps').onclick=()=>{p.name=e2.querySelector('#pn').value.trim()||p.name;savePL();closeSheet();renderTabs();updateNow()}});
+    el.querySelector('#q2').onclick=()=>{if(!confirm(`Padam senarai "${p.name}"?`))return;playlists=playlists.filter(x=>x!==p);savePL();view='all';closeSheet();renderTabs();render()};
+  });
+}
+function playView(shuf){
+  const L=filtered();if(!L.length){toast('Senarai ini kosong');return}
+  if(shuf!==undefined){shuffle=shuf;S.set('shuffle',shuffle)}
+  const start=shuffle?L[Math.floor(Math.random()*L.length)].id:L[0].id;
+  buildQueue(L,start);playId(start,true);
+}
+$('#plPlay').onclick=()=>playView(false);
+$('#plShuf').onclick=()=>playView(true);
+$('#plEdit').onclick=playlistMenu;
 function artOf(s){if(!s.art)return '';if(!artUrls.has(s.id))artUrls.set(s.id,URL.createObjectURL(s.art));return artUrls.get(s.id)}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
@@ -263,7 +326,7 @@ function render(){
   const L=filtered();const ul=$('#list');
   $('#count').textContent=songs.length?`${L.length} lagu`:'';
   if(!songs.length){ul.innerHTML=`<div class="empty"><span class="big">🎧</span><b>Belum ada lagu</b>Tekan <b style="display:inline;color:var(--gold)">＋ Tambah</b> untuk pilih fail MP3 dari app Files, atau tekan <b style="display:inline">🌐</b> untuk muat turun lagu percuma dari internet.<br><br>Lagu akan disimpan dalam app ini, jadi boleh didengar tanpa internet.</div>`;return}
-  if(!L.length){ul.innerHTML=`<div class="empty">${view==='fav'&&!query?'Belum ada lagu kegemaran.<br>Tekan ♡ semasa lagu dimainkan.':'Tiada lagu yang sepadan.'}</div>`;return}
+  if(!L.length){ul.innerHTML=`<div class="empty">${query?'Tiada lagu yang sepadan.':view==='fav'?'Belum ada lagu kegemaran.<br>Tekan ♡ semasa lagu dimainkan.':curPL()?'Senarai ini masih kosong.<br>Pergi ke <b style="display:inline">Semua</b>, tekan ⋯ pada lagu, kemudian pilih <b style="display:inline">Tambah ke senarai main</b>.':''}</div>`;return}
   ul.innerHTML=L.map(s=>{const a=artOf(s);return `<li class="song${cur&&cur.id===s.id?' cur':''}" data-id="${s.id}">
     <div class="art" ${a?`style="background-image:url(${a})"`:''}>${a?'':'♪'}</div>
     <div class="meta"><div class="t">${esc(s.title)}</div><div class="a">${s.fav?'♥ ':''}${esc(s.artist)}${s.dur?' · '+fmt(s.dur):''}</div></div>
@@ -275,10 +338,12 @@ $('#list').onclick=e=>{
   const L=filtered();buildQueue(L,li.dataset.id);playId(li.dataset.id,true);
 };
 $('#q').oninput=e=>{query=e.target.value;render()};
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));view=b.dataset.v;render()});
+
 
 /* ---------- Queue & playback ---------- */
+let qFrom='all';
 function buildQueue(L,startId){
+  qFrom=view;S.set('qfrom',qFrom);
   queue=L.map(s=>s.id);
   if(shuffle){const rest=queue.filter(i=>i!==startId);for(let i=rest.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rest[i],rest[j]]=[rest[j],rest[i]]}queue=[startId,...rest]}
   S.set('queue',queue);
@@ -333,6 +398,8 @@ function updateNow(){
   $('#fFav').textContent=cur.fav?'♥':'♡';$('#fFav').classList.toggle('on',cur.fav);
   $('#shuf').classList.toggle('on',shuffle);
   $('#rep').classList.toggle('on',repeat>0);$('#rep').textContent=repeat===2?'🔂':'🔁';
+  document.querySelectorAll('.repseg [data-r]').forEach(b=>b.classList.toggle('on',+b.dataset.r===repeat));
+  $('#fFrom').textContent='Dari: '+viewName(qFrom);
   document.title=playing?`▶ ${cur.title}`:'Muzik Saya';
   if('mediaSession' in navigator){
     try{
@@ -357,7 +424,10 @@ $('#miniBox').onclick=()=>$('#full').classList.add('open');
 $('#fClose').onclick=()=>$('#full').classList.remove('open');
 $('#play').onclick=toggle;$('#next').onclick=()=>next(false);$('#prev').onclick=prev;
 $('#shuf').onclick=()=>{shuffle=!shuffle;S.set('shuffle',shuffle);if(cur){const L=filtered();buildQueue(L.some(s=>s.id===cur.id)?L:songs,cur.id)}updateNow();toast(shuffle?'Main rawak: hidup':'Main rawak: tutup')};
-$('#rep').onclick=()=>{repeat=(repeat+1)%3;S.set('repeat',repeat);updateNow();toast(['Ulang: tutup','Ulang semua lagu','Ulang lagu ini sahaja'][repeat])};
+const REPTXT=['Ulang: tutup','Ulang seluruh senarai','Ulang lagu ini sahaja'];
+function setRepeat(r){repeat=r;S.set('repeat',repeat);updateNow();toast(REPTXT[repeat])}
+$('#rep').onclick=()=>setRepeat([2,0,1][repeat]);
+document.querySelectorAll('.repseg [data-r]').forEach(b=>b.onclick=()=>setRepeat(+b.dataset.r));
 $('#fFav').onclick=async()=>{if(!cur)return;cur.fav=!cur.fav;await putMeta(cur);updateNow();render()};
 $('#fMore').onclick=()=>cur&&songMenu(cur.id);
 let seeking=false;const sk=$('#seek');
@@ -398,10 +468,14 @@ function songMenu(id){
   sheet(`<h2>${esc(s.title)}</h2><p style="margin:-6px 0 8px;color:var(--mute)">${esc(s.artist)} · ${(s.size/1048576).toFixed(1)} MB</p>
     <button class="sbtn" id="o1">▶ Main sekarang</button>
     <button class="sbtn" id="o2">${s.fav?'♡ Buang dari kegemaran':'♥ Tambah ke kegemaran'}</button>
+    <button class="sbtn" id="o5">➕ Tambah ke senarai main</button>
+    ${curPL()&&curPL().ids.includes(id)?`<button class="sbtn" id="o6">➖ Buang dari "${esc(curPL().name)}"</button>`:''}
     <button class="sbtn" id="o3">✏️ Tukar nama lagu</button>
     <button class="sbtn danger" id="o4">🗑 Padam dari app</button>`,el=>{
     el.querySelector('#o1').onclick=()=>{closeSheet();buildQueue(filtered().some(x=>x.id===id)?filtered():songs,id);playId(id,true)};
     el.querySelector('#o2').onclick=async()=>{s.fav=!s.fav;await putMeta(s);closeSheet();render();updateNow()};
+    el.querySelector('#o5').onclick=()=>addToPlaylistMenu(id);
+    const o6=el.querySelector('#o6');if(o6)o6.onclick=()=>{const p=curPL();p.ids=p.ids.filter(x=>x!==id);savePL();closeSheet();render();toast('Dibuang dari senarai')};
     el.querySelector('#o3').onclick=()=>{
       sheet(`<h2>Tukar nama</h2><input class="search" id="nt" style="width:100%;margin-bottom:8px" value="${esc(s.title)}" placeholder="Tajuk lagu"><input class="search" id="na" style="width:100%" value="${esc(s.artist)}" placeholder="Penyanyi"><button class="sbtn main" id="ns">Simpan</button>`,e2=>{
         e2.querySelector('#ns').onclick=async()=>{s.title=e2.querySelector('#nt').value.trim()||s.title;s.artist=e2.querySelector('#na').value.trim()||'Tidak diketahui';await putMeta(s);closeSheet();render();updateNow()}});
@@ -410,6 +484,7 @@ function songMenu(id){
       if(!confirm(`Padam "${s.title}" dari app ini?\n(Fail asal dalam Files tidak terjejas.)`))return;
       if(cur&&cur.id===id){au.pause();au.removeAttribute('src');au.load();cur=null;$('#full').classList.remove('open')}
       await delSong(id);songs=songs.filter(x=>x.id!==id);queue=queue.filter(x=>x!==id);
+      playlists.forEach(p=>p.ids=p.ids.filter(x=>x!==id));savePL();
       if(artUrls.has(id)){URL.revokeObjectURL(artUrls.get(id));artUrls.delete(id)}
       closeSheet();render();updateNow();toast('Lagu dipadam');
     };
@@ -525,11 +600,12 @@ let toastT;function toast(msg,ms=2200){let t=$('.toast');if(!t){t=document.creat
 (async()=>{
   try{db=await openDB();songs=await getAllMeta()}catch(e){toast('Storan tidak dapat dibuka');songs=[]}
   shuffle=S.get('shuffle',false);repeat=S.get('repeat',0);
-  render();
+  playlists=S.get('playlists',[]);qFrom=S.get('qfrom','all');
+  renderTabs();render();
   const last=S.get('last',null);
   if(last&&songs.some(s=>s.id===last)){
     queue=S.get('queue',[]).filter(id=>songs.some(s=>s.id===id));
-    if(!queue.includes(last))buildQueue(filtered(),last);
+    if(!queue.includes(last)){buildQueue(filtered(),last)}
     await playId(last,false,S.get('pos',0));
   }
   updateNow();
