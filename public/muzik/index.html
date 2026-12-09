@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Muzik Saya">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14101f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Muzik Saya</title>
+<style>
+:root{--bg:#14101f;--card:#1f1930;--card2:#2a2240;--line:#3a3054;--text:#f3eefc;--mute:#a99fc0;--gold:#e8c26a;--gold2:#b8913c;--red:#ff6b81}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif}
+body{overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input{font:inherit}
+#app{max-width:560px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px 6px}
+header h1{flex:1;margin:0;font-size:1.4rem;letter-spacing:.2px;white-space:nowrap;min-width:0}
+header h1 span{color:var(--gold)}
+.icbtn{width:42px;height:42px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:1.15rem;flex:0 0 auto}
+.icbtn:active{transform:scale(.93)}
+.add{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1b1405;font-weight:800;border-radius:999px;padding:10px 16px;font-size:.95rem;flex:0 0 auto}
+.add:active{transform:scale(.96)}
+.tools{display:flex;gap:8px;padding:6px 16px 4px;align-items:center}
+.search{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--text);outline:none;min-width:0}
+.search::placeholder{color:var(--mute)}
+.tabs{display:flex;gap:8px;padding:6px 16px 8px}
+.tab{padding:7px 14px;border-radius:999px;background:var(--card);color:var(--mute);font-weight:600;font-size:.9rem}
+.tab.on{background:var(--text);color:var(--bg)}
+.count{margin-left:auto;color:var(--mute);font-size:.85rem;align-self:center}
+#list{flex:1;padding:0 8px 220px;margin:0;list-style:none}
+.song{display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px}
+.song:active{background:var(--card)}
+.song.cur{background:var(--card)}
+.song.cur .t{color:var(--gold)}
+.art{width:48px;height:48px;border-radius:10px;background:var(--card2) center/cover no-repeat;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:1.3rem;color:var(--mute)}
+.meta{flex:1;min-width:0}
+.t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a{color:var(--mute);font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.more{width:36px;height:36px;border-radius:50%;color:var(--mute);font-size:1.2rem;flex:0 0 auto}
+.empty{text-align:center;color:var(--mute);padding:50px 24px;line-height:1.6}
+.empty b{color:var(--text);display:block;font-size:1.15rem;margin-bottom:6px}
+.empty .big{font-size:3.2rem;display:block;margin-bottom:10px}
+
+/* mini player */
+#mini{position:fixed;left:0;right:0;bottom:0;padding:0 10px calc(10px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;z-index:5}
+#mini .box{background:rgba(42,34,64,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;padding:8px 10px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px #0008}
+#mini .art{width:44px;height:44px}
+#mini .prog{position:absolute;left:24px;right:24px;bottom:calc(10px + env(safe-area-inset-bottom));height:2px;background:#ffffff1a;border-radius:2px;overflow:hidden}
+#mini .prog i{display:block;height:100%;width:0;background:var(--gold)}
+.pbtn{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex:0 0 auto}
+.pbtn:active{transform:scale(.9)}
+[hidden]{display:none!important}
+
+/* full player */
+#full{position:fixed;inset:0;background:linear-gradient(180deg,#2c2148 0%,var(--bg) 70%);z-index:10;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 24px calc(20px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1);max-width:560px;margin:0 auto}
+#full.open{transform:none}
+.fhead{display:flex;align-items:center;justify-content:space-between}
+.fhead small{color:var(--mute);font-weight:600;letter-spacing:.5px;text-transform:uppercase;font-size:.72rem}
+.bigart{width:min(78vw,340px);aspect-ratio:1;margin:4vh auto 3vh;border-radius:22px;background:var(--card2) center/cover no-repeat;box-shadow:0 24px 50px #000a;display:flex;align-items:center;justify-content:center;font-size:5rem;color:var(--mute);transition:transform .3s}
+.paused .bigart{transform:scale(.9)}
+.ftitle{display:flex;align-items:center;gap:10px}
+.ftitle .meta .t{font-size:1.35rem;font-weight:700}
+.ftitle .meta .a{font-size:1rem}
+.fav{font-size:1.5rem;width:44px;height:44px;color:var(--mute)}
+.fav.on{color:var(--red)}
+.seek{margin-top:18px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(90deg,var(--gold) var(--p,0%),#ffffff26 var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;margin-top:-5.5px;box-shadow:0 2px 6px #0006}
+.times{display:flex;justify-content:space-between;color:var(--mute);font-size:.8rem;margin-top:-4px;font-variant-numeric:tabular-nums}
+.ctrls{display:flex;align-items:center;justify-content:space-between;margin:18px 0 10px}
+.ctrls .pbtn{width:54px;height:54px;font-size:1.6rem}
+.ctrls .sm{width:44px;height:44px;font-size:1.15rem;color:var(--mute)}
+.ctrls .sm.on{color:var(--gold)}
+.play{width:76px!important;height:76px!important;background:var(--text);color:var(--bg);font-size:2rem!important}
+.frow{display:flex;gap:10px;margin-top:auto}
+.chip{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 8px;font-weight:600;font-size:.9rem;display:flex;align-items:center;justify-content:center;gap:6px}
+.chip:active{transform:scale(.97)}
+.chip.on{border-color:var(--gold);color:var(--gold)}
+
+/* sheet */
+.sheetbg{position:fixed;inset:0;background:#000a;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:86dvh;overflow:auto}
+.sheet h2{margin:0 0 10px;font-size:1.2rem}
+.sheet p,.sheet li{color:#d7cfe8;line-height:1.55;font-size:.95rem}
+.sheet ol{padding-left:20px;margin:6px 0}
+.sheet .note{background:var(--card2);border-radius:12px;padding:10px 12px;font-size:.88rem;color:var(--mute);margin:10px 0}
+.sbtn{display:block;width:100%;text-align:left;padding:14px 12px;border-radius:12px;font-weight:600}
+.sbtn:active{background:var(--card2)}
+.sbtn.danger{color:var(--red)}
+.sbtn.main{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1b1405;text-align:center;margin-top:10px}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:600;font-size:.9rem;z-index:40;box-shadow:0 8px 20px #0007;max-width:90vw;text-align:center}
+.res{display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid var(--line)}
+.res .meta .t{white-space:normal}
+.dl{background:var(--card2);border:1px solid var(--gold2);color:var(--gold);border-radius:999px;padding:8px 12px;font-weight:700;font-size:.85rem;flex:0 0 auto}
+.dl:disabled{opacity:.6}
+.lic{font-size:.72rem;color:var(--mute)}
+.srow{display:flex;gap:8px;margin-bottom:8px}
+.srow .search{flex:1}
+.timer{color:var(--gold);font-size:.8rem}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Muzik <span>Saya</span></h1>
+    <button class="icbtn" id="helpBtn" aria-label="Bantuan">⌚</button>
+    <button class="icbtn" id="netBtn" aria-label="Muat turun percuma">🌐</button>
+    <button class="add" id="addBtn">＋ Tambah</button>
+  </header>
+  <div class="tools"><input class="search" id="q" type="search" placeholder="Cari lagu atau penyanyi"></div>
+  <div class="tabs">
+    <button class="tab on" data-v="all">Semua</button>
+    <button class="tab" data-v="fav">♥ Kegemaran</button>
+    <span class="count" id="count"></span>
+  </div>
+  <ul id="list"></ul>
+</div>
+
+<div id="mini" hidden>
+  <div class="box" id="miniBox">
+    <div class="art" id="mArt">♪</div>
+    <div class="meta"><div class="t" id="mT"></div><div class="a" id="mA"></div></div>
+    <button class="pbtn" id="mPlay" aria-label="Main">▶</button>
+    <button class="pbtn" id="mNext" aria-label="Seterusnya">⏭</button>
+  </div>
+  <div class="prog"><i id="mProg"></i></div>
+</div>
+
+<div id="full" class="paused">
+  <div class="fhead">
+    <button class="icbtn" id="fClose" aria-label="Tutup">⌄</button>
+    <small id="fFrom">Sedang dimainkan</small>
+    <button class="icbtn" id="fMore" aria-label="Lagi">⋯</button>
+  </div>
+  <div class="bigart" id="fArt">♪</div>
+  <div class="ftitle">
+    <div class="meta"><div class="t" id="fT"></div><div class="a" id="fA"></div></div>
+    <button class="fav" id="fFav" aria-label="Kegemaran">♡</button>
+  </div>
+  <div class="seek">
+    <input type="range" id="seek" min="0" max="1000" value="0">
+    <div class="times"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
+  </div>
+  <div class="ctrls">
+    <button class="pbtn sm" id="shuf" aria-label="Rawak">🔀</button>
+    <button class="pbtn" id="prev" aria-label="Sebelum">⏮</button>
+    <button class="pbtn play" id="play" aria-label="Main">▶</button>
+    <button class="pbtn" id="next" aria-label="Seterusnya">⏭</button>
+    <button class="pbtn sm" id="rep" aria-label="Ulang">🔁</button>
+  </div>
+  <div class="frow">
+    <button class="chip" id="outBtn">🔊 Pilih bunyi keluar</button>
+    <button class="chip" id="sleepBtn">🌙 <span id="sleepTxt">Pemasa tidur</span></button>
+  </div>
+</div>
+
+<input type="file" id="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg" multiple hidden>
+<audio id="au" preload="auto" x-webkit-airplay="allow" playsinline></audio>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const au=$('#au');
+let db, songs=[], view='all', query='', cur=null, queue=[], shuffle=false, repeat=0 /*0 off,1 all,2 one*/;
+let curUrl=null, sleepAt=0, sleepTimer=null, sleepEndOfSong=false;
+const artUrls=new Map();
+const S={get(k,d){try{const v=localStorage.getItem('muzik.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('muzik.'+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- IndexedDB ---------- */
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('muzik-saya',1);
+  r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('meta',{keyPath:'id'});d.createObjectStore('files')};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function tx(store,mode,fn){return new Promise((res,rej)=>{const t=db.transaction(store,mode);const s=t.objectStore(store);let out;const r=fn(s);if(r)r.onsuccess=()=>out=r.result;t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+const getAllMeta=()=>tx('meta','readonly',s=>s.getAll());
+const putMeta=m=>tx('meta','readwrite',s=>s.put(m));
+const getFile=id=>tx('files','readonly',s=>s.get(id));
+function putSong(m,blob){return new Promise((res,rej)=>{const t=db.transaction(['meta','files'],'readwrite');t.objectStore('meta').put(m);t.objectStore('files').put(blob,m.id);t.oncomplete=res;t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+function delSong(id){return new Promise((res,rej)=>{const t=db.transaction(['meta','files'],'readwrite');t.objectStore('meta').delete(id);t.objectStore('files').delete(id);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+
+/* ---------- ID3 tags ---------- */
+function dec(bytes,enc){
+  try{
+    if(enc===0)return new TextDecoder('latin1').decode(bytes);
+    if(enc===3)return new TextDecoder('utf-8').decode(bytes);
+    if(enc===1){if(bytes[0]===0xFE&&bytes[1]===0xFF)return new TextDecoder('utf-16be').decode(bytes.subarray(2));return new TextDecoder('utf-16le').decode(bytes[0]===0xFF?bytes.subarray(2):bytes)}
+    if(enc===2)return new TextDecoder('utf-16be').decode(bytes);
+  }catch(e){}
+  return '';
+}
+const clean=s=>(s||'').replace(/\u0000/g,'').trim();
+async function readTags(file){
+  const out={};
+  try{
+    const head=new Uint8Array(await file.slice(0,10).arrayBuffer());
+    if(head[0]!==0x49||head[1]!==0x44||head[2]!==0x33)return out;
+    const ver=head[3];const size=(head[6]<<21)|(head[7]<<14)|(head[8]<<7)|head[9];
+    if(size>12e6)return out;
+    const b=new Uint8Array(await file.slice(10,10+size).arrayBuffer());
+    let p=0;
+    if(head[5]&0x40){const ex=ver===4?((b[0]<<21)|(b[1]<<14)|(b[2]<<7)|b[3]):((b[0]<<24)|(b[1]<<16)|(b[2]<<8)|b[3])+4;p=ex}
+    while(p+10<b.length){
+      const id=String.fromCharCode(b[p],b[p+1],b[p+2],b[p+3]);
+      if(!/^[A-Z0-9]{4}$/.test(id))break;
+      const fs=ver===4?((b[p+4]<<21)|(b[p+5]<<14)|(b[p+6]<<7)|b[p+7]):((b[p+4]<<24)|(b[p+5]<<16)|(b[p+6]<<8)|b[p+7]);
+      const d=b.subarray(p+10,p+10+fs);p+=10+fs;if(fs<=0)break;
+      if(id==='TIT2')out.title=clean(dec(d.subarray(1),d[0]));
+      else if(id==='TPE1')out.artist=clean(dec(d.subarray(1),d[0]));
+      else if(id==='TALB')out.album=clean(dec(d.subarray(1),d[0]));
+      else if(id==='APIC'&&!out.art){
+        const enc=d[0];let i=1;let mime='';while(i<d.length&&d[i]!==0)mime+=String.fromCharCode(d[i++]);i++;i++;
+        if(enc===1||enc===2){while(i+1<d.length&&!(d[i]===0&&d[i+1]===0))i+=2;i+=2}else{while(i<d.length&&d[i]!==0)i++;i++}
+        const img=d.slice(i);if(img.length>100)out.art=new Blob([img],{type:mime&&mime.includes('/')?mime:'image/jpeg'});
+      }
+    }
+  }catch(e){}
+  return out;
+}
+function nameFromFile(n){
+  let s=n.replace(/\.[^.]+$/,'').replace(/_/g,' ').replace(/^\d{1,3}[\s.\-]+/,'').trim();
+  const m=s.split(/\s+-\s+/);
+  if(m.length>=2)return {artist:m[0].trim(),title:m.slice(1).join(' - ').trim()};
+  return {title:s||n};
+}
+function getDuration(blob){return new Promise(res=>{const a=new Audio();const u=URL.createObjectURL(blob);let done=false;const fin=v=>{if(done)return;done=true;URL.revokeObjectURL(u);res(v)};a.preload='metadata';a.onloadedmetadata=()=>fin(isFinite(a.duration)?a.duration:0);a.onerror=()=>fin(0);setTimeout(()=>fin(0),6000);a.src=u})}
+
+/* ---------- Import ---------- */
+$('#addBtn').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{
+  const files=[...e.target.files];e.target.value='';if(!files.length)return;
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
+  let ok=0,skip=0;
+  toast(`Menyimpan ${files.length} lagu…`,60000);
+  for(const f of files){
+    if(songs.some(s=>s.fname===f.name&&s.size===f.size)){skip++;continue}
+    const tags=await readTags(f);const fb=nameFromFile(f.name);
+    const m={id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),title:tags.title||fb.title,artist:tags.artist||fb.artist||'Tidak diketahui',album:tags.album||'',art:tags.art||null,fname:f.name,size:f.size,type:f.type,added:Date.now(),fav:false,dur:0};
+    m.dur=await getDuration(f);
+    try{const blob=new Blob([await f.arrayBuffer()],{type:f.type||'audio/mpeg'});await putSong(m,blob);songs.push(m);ok++;toast(`Menyimpan ${ok}/${files.length}…`,60000)}
+    catch(err){toast('Ruang storan penuh. Ada lagu yang tak dapat disimpan.');break}
+  }
+  render();
+  toast(ok?`✅ ${ok} lagu ditambah${skip?` (${skip} sudah ada)`:''}`:(skip?'Lagu itu sudah ada dalam senarai':'Tiada lagu ditambah'));
+};
+
+/* ---------- List ---------- */
+function filtered(){
+  const q=query.toLowerCase();
+  return songs.filter(s=>(view==='all'||s.fav)&&(!q||(s.title+' '+s.artist+' '+s.album).toLowerCase().includes(q)))
+    .sort((a,b)=>a.title.localeCompare(b.title,'ms',{sensitivity:'base'}));
+}
+function artOf(s){if(!s.art)return '';if(!artUrls.has(s.id))artUrls.set(s.id,URL.createObjectURL(s.art));return artUrls.get(s.id)}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+function render(){
+  const L=filtered();const ul=$('#list');
+  $('#count').textContent=songs.length?`${L.length} lagu`:'';
+  if(!songs.length){ul.innerHTML=`<div class="empty"><span class="big">🎧</span><b>Belum ada lagu</b>Tekan <b style="display:inline;color:var(--gold)">＋ Tambah</b> untuk pilih fail MP3 dari app Files, atau tekan <b style="display:inline">🌐</b> untuk muat turun lagu percuma dari internet.<br><br>Lagu akan disimpan dalam app ini, jadi boleh didengar tanpa internet.</div>`;return}
+  if(!L.length){ul.innerHTML=`<div class="empty">${view==='fav'&&!query?'Belum ada lagu kegemaran.<br>Tekan ♡ semasa lagu dimainkan.':'Tiada lagu yang sepadan.'}</div>`;return}
+  ul.innerHTML=L.map(s=>{const a=artOf(s);return `<li class="song${cur&&cur.id===s.id?' cur':''}" data-id="${s.id}">
+    <div class="art" ${a?`style="background-image:url(${a})"`:''}>${a?'':'♪'}</div>
+    <div class="meta"><div class="t">${esc(s.title)}</div><div class="a">${s.fav?'♥ ':''}${esc(s.artist)}${s.dur?' · '+fmt(s.dur):''}</div></div>
+    <button class="more" data-more="${s.id}" aria-label="Pilihan">⋯</button></li>`}).join('');
+}
+$('#list').onclick=e=>{
+  const m=e.target.closest('[data-more]');if(m){songMenu(m.dataset.more);return}
+  const li=e.target.closest('.song');if(!li)return;
+  const L=filtered();buildQueue(L,li.dataset.id);playId(li.dataset.id,true);
+};
+$('#q').oninput=e=>{query=e.target.value;render()};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));view=b.dataset.v;render()});
+
+/* ---------- Queue & playback ---------- */
+function buildQueue(L,startId){
+  queue=L.map(s=>s.id);
+  if(shuffle){const rest=queue.filter(i=>i!==startId);for(let i=rest.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rest[i],rest[j]]=[rest[j],rest[i]]}queue=[startId,...rest]}
+  S.set('queue',queue);
+}
+async function playId(id,autoplay,startAt){
+  const s=songs.find(x=>x.id===id);if(!s)return;
+  const blob=await getFile(id);if(!blob){toast('Fail lagu tak dijumpai');return}
+  cur=s;S.set('last',id);
+  if(curUrl)URL.revokeObjectURL(curUrl);
+  curUrl=URL.createObjectURL(blob);
+  au.src=curUrl;
+  if(startAt)au.currentTime=startAt;
+  if(autoplay){try{await au.play()}catch(e){}}
+  updateNow();render();
+}
+function idx(){return cur?queue.indexOf(cur.id):-1}
+function next(auto){
+  if(!queue.length)return;
+  if(auto&&repeat===2){au.currentTime=0;au.play();return}
+  let i=idx()+1;
+  if(i>=queue.length){if(auto&&repeat===0){au.pause();au.currentTime=0;updateNow();return}i=0}
+  playId(queue[i],true);
+}
+function prev(){
+  if(au.currentTime>3||!queue.length){au.currentTime=0;return}
+  let i=idx()-1;if(i<0)i=repeat?queue.length-1:0;playId(queue[i],true);
+}
+function toggle(){if(!cur){const L=filtered();if(!L.length)return;buildQueue(L,L[0].id);playId(L[0].id,true);return}au.paused?au.play():au.pause()}
+
+au.addEventListener('ended',()=>{if(sleepEndOfSong){sleepEndOfSong=false;setSleepLabel();updateNow();return}next(true)});
+au.addEventListener('play',updateNow);au.addEventListener('pause',updateNow);
+au.addEventListener('loadedmetadata',()=>{if(cur&&isFinite(au.duration)&&!cur.dur){cur.dur=au.duration;putMeta(cur)}updatePos()});
+let lastSave=0;
+au.addEventListener('timeupdate',()=>{updatePos();const n=Date.now();if(n-lastSave>4000){lastSave=n;S.set('pos',au.currentTime)}});
+
+function updatePos(){
+  const d=au.duration||cur&&cur.dur||0,t=au.currentTime||0,p=d?t/d*100:0;
+  $('#mProg').style.width=p+'%';
+  if(!seeking){$('#seek').value=d?Math.round(t/d*1000):0;$('#seek').style.setProperty('--p',p+'%');$('#tCur').textContent=fmt(t)}
+  $('#tDur').textContent=fmt(d);
+  if('mediaSession' in navigator&&d&&navigator.mediaSession.setPositionState){try{navigator.mediaSession.setPositionState({duration:d,position:Math.min(t,d),playbackRate:au.playbackRate||1})}catch(e){}}
+}
+function updateNow(){
+  if(!cur){$('#mini').hidden=true;return}
+  $('#mini').hidden=false;
+  const a=artOf(cur),playing=!au.paused;
+  for(const [el,big] of [[$('#mArt'),0],[$('#fArt'),1]]){el.style.backgroundImage=a?`url(${a})`:'';el.textContent=a?'':'♪'}
+  $('#mT').textContent=$('#fT').textContent=cur.title;
+  $('#mA').textContent=$('#fA').textContent=cur.artist;
+  $('#mPlay').textContent=$('#play').textContent=playing?'⏸':'▶';
+  $('#full').classList.toggle('paused',!playing);
+  $('#fFav').textContent=cur.fav?'♥':'♡';$('#fFav').classList.toggle('on',cur.fav);
+  $('#shuf').classList.toggle('on',shuffle);
+  $('#rep').classList.toggle('on',repeat>0);$('#rep').textContent=repeat===2?'🔂':'🔁';
+  document.title=playing?`▶ ${cur.title}`:'Muzik Saya';
+  if('mediaSession' in navigator){
+    try{
+      navigator.mediaSession.metadata=new MediaMetadata({title:cur.title,artist:cur.artist,album:cur.album||'Muzik Saya',artwork:a?[{src:a,sizes:'512x512',type:cur.art.type||'image/jpeg'}]:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
+      navigator.mediaSession.playbackState=playing?'playing':'paused';
+    }catch(e){}
+  }
+}
+/* Kawalan dari skrin kunci, Control Center dan jam pintar */
+if('mediaSession' in navigator){
+  const h=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f)}catch(e){}};
+  h('play',()=>au.play());h('pause',()=>au.pause());
+  h('previoustrack',prev);h('nexttrack',()=>next(false));
+  h('seekto',d=>{if(d.seekTime!=null)au.currentTime=d.seekTime});
+  h('stop',()=>au.pause());
+}
+
+/* ---------- Controls ---------- */
+$('#mPlay').onclick=e=>{e.stopPropagation();toggle()};
+$('#mNext').onclick=e=>{e.stopPropagation();next(false)};
+$('#miniBox').onclick=()=>$('#full').classList.add('open');
+$('#fClose').onclick=()=>$('#full').classList.remove('open');
+$('#play').onclick=toggle;$('#next').onclick=()=>next(false);$('#prev').onclick=prev;
+$('#shuf').onclick=()=>{shuffle=!shuffle;S.set('shuffle',shuffle);if(cur){const L=filtered();buildQueue(L.some(s=>s.id===cur.id)?L:songs,cur.id)}updateNow();toast(shuffle?'Main rawak: hidup':'Main rawak: tutup')};
+$('#rep').onclick=()=>{repeat=(repeat+1)%3;S.set('repeat',repeat);updateNow();toast(['Ulang: tutup','Ulang semua lagu','Ulang lagu ini sahaja'][repeat])};
+$('#fFav').onclick=async()=>{if(!cur)return;cur.fav=!cur.fav;await putMeta(cur);updateNow();render()};
+$('#fMore').onclick=()=>cur&&songMenu(cur.id);
+let seeking=false;const sk=$('#seek');
+sk.addEventListener('input',()=>{seeking=true;const d=au.duration||0;sk.style.setProperty('--p',sk.value/10+'%');$('#tCur').textContent=fmt(sk.value/1000*d)});
+sk.addEventListener('change',()=>{const d=au.duration||0;if(d)au.currentTime=sk.value/1000*d;seeking=false});
+
+/* Pilih ke mana bunyi keluar (speaker jam, earbuds, dll.) */
+$('#outBtn').onclick=()=>{
+  if(typeof au.webkitShowPlaybackTargetPicker==='function'){
+    if(!cur){toast('Mainkan satu lagu dahulu');return}
+    try{au.webkitShowPlaybackTargetPicker();return}catch(e){}
+  }
+  showHelp();
+};
+
+/* Pemasa tidur */
+function setSleepLabel(){
+  $('#sleepBtn').classList.toggle('on',!!(sleepAt||sleepEndOfSong));
+  $('#sleepTxt').textContent=sleepEndOfSong?'Habis lagu ini':sleepAt?'Tidur '+Math.max(1,Math.ceil((sleepAt-Date.now())/60000))+' min':'Pemasa tidur';
+}
+function setSleep(min){
+  clearInterval(sleepTimer);sleepAt=0;sleepEndOfSong=false;
+  if(min===-1)sleepEndOfSong=true;
+  else if(min>0){sleepAt=Date.now()+min*60000;sleepTimer=setInterval(()=>{if(Date.now()>=sleepAt){au.pause();clearInterval(sleepTimer);sleepAt=0;toast('🌙 Muzik dihentikan')}setSleepLabel()},5000)}
+  setSleepLabel();closeSheet();
+}
+$('#sleepBtn').onclick=()=>sheet(`<h2>🌙 Pemasa tidur</h2>
+  ${[15,30,45,60].map(m=>`<button class="sbtn" data-sl="${m}">${m} minit</button>`).join('')}
+  <button class="sbtn" data-sl="-1">Bila lagu ini habis</button>
+  <button class="sbtn danger" data-sl="0">Matikan pemasa</button>`,el=>el.querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>setSleep(+b.dataset.sl)));
+
+/* ---------- Sheets ---------- */
+let sheetEl=null;
+function sheet(html,bind){closeSheet();sheetEl=document.createElement('div');sheetEl.className='sheetbg';sheetEl.innerHTML=`<div class="sheet">${html}</div>`;sheetEl.onclick=e=>{if(e.target===sheetEl)closeSheet()};document.body.appendChild(sheetEl);bind&&bind(sheetEl)}
+function closeSheet(){if(sheetEl){sheetEl.remove();sheetEl=null}}
+function songMenu(id){
+  const s=songs.find(x=>x.id===id);if(!s)return;
+  sheet(`<h2>${esc(s.title)}</h2><p style="margin:-6px 0 8px;color:var(--mute)">${esc(s.artist)} · ${(s.size/1048576).toFixed(1)} MB</p>
+    <button class="sbtn" id="o1">▶ Main sekarang</button>
+    <button class="sbtn" id="o2">${s.fav?'♡ Buang dari kegemaran':'♥ Tambah ke kegemaran'}</button>
+    <button class="sbtn" id="o3">✏️ Tukar nama lagu</button>
+    <button class="sbtn danger" id="o4">🗑 Padam dari app</button>`,el=>{
+    el.querySelector('#o1').onclick=()=>{closeSheet();buildQueue(filtered().some(x=>x.id===id)?filtered():songs,id);playId(id,true)};
+    el.querySelector('#o2').onclick=async()=>{s.fav=!s.fav;await putMeta(s);closeSheet();render();updateNow()};
+    el.querySelector('#o3').onclick=()=>{
+      sheet(`<h2>Tukar nama</h2><input class="search" id="nt" style="width:100%;margin-bottom:8px" value="${esc(s.title)}" placeholder="Tajuk lagu"><input class="search" id="na" style="width:100%" value="${esc(s.artist)}" placeholder="Penyanyi"><button class="sbtn main" id="ns">Simpan</button>`,e2=>{
+        e2.querySelector('#ns').onclick=async()=>{s.title=e2.querySelector('#nt').value.trim()||s.title;s.artist=e2.querySelector('#na').value.trim()||'Tidak diketahui';await putMeta(s);closeSheet();render();updateNow()}});
+    };
+    el.querySelector('#o4').onclick=async()=>{
+      if(!confirm(`Padam "${s.title}" dari app ini?\n(Fail asal dalam Files tidak terjejas.)`))return;
+      if(cur&&cur.id===id){au.pause();au.removeAttribute('src');au.load();cur=null;$('#full').classList.remove('open')}
+      await delSong(id);songs=songs.filter(x=>x.id!==id);queue=queue.filter(x=>x!==id);
+      if(artUrls.has(id)){URL.revokeObjectURL(artUrls.get(id));artUrls.delete(id)}
+      closeSheet();render();updateNow();toast('Lagu dipadam');
+    };
+  });
+}
+function showHelp(){
+  sheet(`<h2>⌚ Guna dengan jam pintar</h2>
+  <p><b>1. Kawal lagu dari jam</b></p>
+  <ol><li>Pastikan jam disambung ke iPhone melalui app jam itu sendiri (Bluetooth hidup).</li>
+  <li>Dalam app jam, hidupkan <b>Notifikasi</b> dan <b>Kawalan muzik</b> (nama mungkin "Music control" atau "Music").</li>
+  <li>Mainkan lagu di sini. Butang main, jeda dan lagu seterusnya di jam akan mengawal app ini, sama seperti di skrin kunci iPhone.</li></ol>
+  <p><b>2. Bunyi keluar dari speaker jam</b></p>
+  <ol><li>Buka iPhone <b>Settings › Bluetooth</b>. Kalau nama jam anda tersenarai dan bersambung (biasanya jam yang boleh buat panggilan telefon), jam itu boleh jadi pembesar suara.</li>
+  <li>Mainkan lagu, kemudian tekan <b>🔊 Pilih bunyi keluar</b> dalam app ini, dan pilih nama jam anda.</li>
+  <li>Cara lain: buka <b>Control Center</b>, tekan ikon AirPlay pada kad muzik, dan pilih jam.</li></ol>
+  <div class="note">Kalau jam anda tiada dalam senarai itu, jam tersebut hanya boleh mengawal lagu dan tidak boleh mengeluarkan bunyi muzik dari iPhone. Ini had pada jam itu, bukan pada app.</div>
+  <p><b>Main di latar belakang</b><br>Pasang app ini di skrin utama (Safari › Kongsi › Add to Home Screen). Lagu terus bermain walaupun skrin dikunci.</p>
+  <button class="sbtn main" id="hc">Faham</button>`,el=>el.querySelector('#hc').onclick=closeSheet);
+}
+$('#helpBtn').onclick=showHelp;
+
+
+/* ---------- Muat turun percuma (Internet Archive: Creative Commons & domain awam sahaja) ---------- */
+const IA='https://archive.org';
+async function saveDownloaded(blob,meta,btn){
+  const name=meta.fname||'lagu.mp3';
+  if(songs.some(s=>s.fname===name&&s.size===blob.size)){toast('Lagu ini sudah ada');return false}
+  const tags=await readTags(blob);const fb=nameFromFile(name);
+  const m={id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),title:meta.title||tags.title||fb.title,artist:meta.artist||tags.artist||fb.artist||'Tidak diketahui',album:meta.album||tags.album||'',art:tags.art||meta.art||null,fname:name,size:blob.size,type:blob.type||'audio/mpeg',added:Date.now(),fav:false,dur:0};
+  m.dur=await getDuration(blob);
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
+  await putSong(m,blob);songs.push(m);render();return true;
+}
+async function fetchWithProgress(url,onp){
+  const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);
+  const total=+r.headers.get('content-length')||0;
+  if(!r.body||!r.body.getReader)return await r.blob();
+  const rd=r.body.getReader();const parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp&&onp(got,total)}
+  return new Blob(parts,{type:r.headers.get('content-type')||'audio/mpeg'});
+}
+const first=v=>Array.isArray(v)?v[0]:v;
+function netSheet(){
+  sheet(`<h2>🌐 Muat turun lagu percuma</h2>
+  <p style="margin-top:-4px;font-size:.88rem;color:var(--mute)">Carian dalam Internet Archive, hanya lagu berlesen <b>Creative Commons</b> atau <b>domain awam</b>, jadi sah dimuat turun secara percuma.</p>
+  <div class="srow"><input class="search" id="nq" type="search" placeholder="Contoh: nasyid, piano, quran, relax" enterkeyhint="search"><button class="add" id="ngo">Cari</button></div>
+  <div id="nres"></div>
+  <p style="margin-top:16px"><b>Ada pautan terus ke fail MP3?</b></p>
+  <div class="srow"><input class="search" id="nurl" type="url" placeholder="https://…/lagu.mp3"><button class="dl" id="nget">Muat turun</button></div>
+  <div class="note">Lagu dari Spotify, YouTube atau Apple Music tidak boleh dimuat turun di sini kerana dilindungi hak cipta. Kalau anda beli lagu MP3 dari kedai muzik, simpan ke Files, kemudian tekan ＋ Tambah.</div>`,el=>{
+    const q=el.querySelector('#nq'),res=el.querySelector('#nres');
+    const go=()=>iaSearch(q.value.trim(),res);
+    el.querySelector('#ngo').onclick=go;q.onkeydown=e=>{if(e.key==='Enter'){q.blur();go()}};
+    el.querySelector('#nget').onclick=async e=>{
+      const u=el.querySelector('#nurl').value.trim();if(!/^https?:\/\//i.test(u)){toast('Tampal pautan yang bermula dengan https://');return}
+      const b=e.target;b.disabled=true;
+      try{const blob=await fetchWithProgress(u,(g,t)=>b.textContent=t?Math.round(g/t*100)+'%':(g/1048576).toFixed(1)+' MB');
+        if(!/audio|octet|mpeg|mp4/.test(blob.type)&&blob.size<20000)throw new Error('bukan audio');
+        let fn=decodeURIComponent(u.split('?')[0].split('/').pop()||'lagu.mp3');if(!/\.\w{2,4}$/.test(fn))fn+='.mp3';
+        if(await saveDownloaded(blob,{fname:fn},b))toast('✅ Lagu disimpan');b.textContent='✓ Siap';
+      }catch(err){b.disabled=false;b.textContent='Muat turun';
+        sheet(`<h2>Laman itu tak benarkan</h2><p>Laman web tersebut menyekat app lain daripada memuat turun failnya terus.</p><p><b>Cara lain:</b></p><ol><li>Buka pautan itu dalam Safari.</li><li>Tekan lama pada lagu atau pautan, pilih <b>Download Linked File</b> (atau butang Kongsi › <b>Save to Files</b>).</li><li>Kembali ke app ini, tekan <b>＋ Tambah</b>, dan pilih fail itu dari folder Downloads.</li></ol><button class="sbtn main" id="bk">Kembali</button>`,e3=>e3.querySelector('#bk').onclick=netSheet)}
+    };
+    setTimeout(()=>q.focus(),300);
+  });
+}
+async function iaSearch(term,res){
+  if(!term){toast('Taip apa yang hendak dicari');return}
+  res.innerHTML='<p style="color:var(--mute)">Mencari…</p>';
+  const q=`(${term}) AND mediatype:audio AND licenseurl:(*creativecommons.org* OR *publicdomain*)`;
+  try{
+    const r=await fetch(`${IA}/advancedsearch.php?q=${encodeURIComponent(q)}&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=licenseurl&sort[]=downloads+desc&rows=30&output=json`);
+    const docs=(await r.json()).response.docs||[];
+    if(!docs.length){res.innerHTML='<p style="color:var(--mute)">Tiada hasil. Cuba perkataan lain, contohnya dalam Bahasa Inggeris.</p>';return}
+    res.innerHTML=docs.map(d=>`<div class="res"><div class="art" style="background-image:url(${IA}/services/img/${encodeURIComponent(d.identifier)})"></div><div class="meta"><div class="t">${esc(first(d.title)||d.identifier)}</div><div class="a">${esc(first(d.creator)||'')}</div><div class="lic">${/publicdomain/.test(d.licenseurl)?'Domain awam':'Creative Commons'}</div></div><button class="dl" data-ia="${esc(d.identifier)}">Lihat</button></div>`).join('');
+    res.querySelectorAll('[data-ia]').forEach(b=>b.onclick=()=>iaItem(b.dataset.ia));
+  }catch(e){res.innerHTML='<p style="color:var(--mute)">Tak dapat mencari. Pastikan ada internet.</p>'}
+}
+async function iaItem(id){
+  sheet(`<h2>Memuatkan…</h2>`);
+  try{
+    const d=await (await fetch(`${IA}/metadata/${encodeURIComponent(id)}`)).json();
+    const md=d.metadata||{};
+    const files=(d.files||[]).filter(f=>/\.mp3$/i.test(f.name)).slice(0,60);
+    const title=first(md.title)||id,creator=first(md.creator)||'';
+    let lic=first(md.licenseurl)||'';
+    let art=null;
+    sheet(`<button class="dl" id="bk" style="margin-bottom:10px">‹ Kembali</button>
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:8px"><div class="art" style="width:64px;height:64px;background-image:url(${IA}/services/img/${encodeURIComponent(id)})"></div><div class="meta"><div class="t" style="white-space:normal">${esc(title)}</div><div class="a">${esc(creator)}</div><div class="lic">${esc(lic)}</div></div></div>
+      ${files.length>1?`<button class="sbtn main" id="all">⬇ Muat turun semua (${files.length})</button>`:''}
+      ${files.length?files.map((f,i)=>`<div class="res"><div class="meta"><div class="t">${esc(first(f.title)||nameFromFile(f.name).title)}</div><div class="a">${f.size?(f.size/1048576).toFixed(1)+' MB':''}${f.length?' · '+fmt(+f.length||0):''}</div></div><button class="dl" data-i="${i}">⬇</button></div>`).join(''):'<p style="color:var(--mute)">Tiada fail MP3 dalam koleksi ini.</p>'}`,el=>{
+      el.querySelector('#bk').onclick=netSheet;
+      const dl=async(i,b)=>{
+        if(b.disabled)return;b.disabled=true;const f=files[i];
+        try{
+          if(!art){try{const ib=await fetch(`${IA}/services/img/${encodeURIComponent(id)}`);if(ib.ok)art=await ib.blob()}catch(_){}}
+          const blob=await fetchWithProgress(`${IA}/download/${encodeURIComponent(id)}/${f.name.split('/').map(encodeURIComponent).join('/')}`,(g,t)=>b.textContent=t?Math.round(g/t*100)+'%':(g/1048576).toFixed(1)+'MB');
+          const ok=await saveDownloaded(blob,{fname:f.name.split('/').pop(),title:first(f.title)||'',artist:first(f.artist)||first(f.creator)||creator,album:first(f.album)||title,art},b);
+          b.textContent=ok?'✓':'Ada';
+        }catch(e){b.disabled=false;b.textContent='⬇';toast('Gagal muat turun. Cuba lagi.')}
+      };
+      el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>dl(+b.dataset.i,b));
+      const all=el.querySelector('#all');
+      if(all)all.onclick=async()=>{all.disabled=true;const bs=[...el.querySelectorAll('[data-i]')];for(let k=0;k<bs.length;k++){all.textContent=`Memuat turun ${k+1}/${bs.length}…`;await dl(k,bs[k])}all.textContent='✅ Semua disimpan';toast('✅ Semua lagu disimpan')};
+    });
+  }catch(e){sheet(`<h2>Tak dapat dibuka</h2><p>Pastikan ada internet dan cuba lagi.</p><button class="sbtn main" id="bk">Kembali</button>`,el=>el.querySelector('#bk').onclick=netSheet)}
+}
+$('#netBtn').onclick=netSheet;
+
+let toastT;function toast(msg,ms=2200){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t)}t.textContent=msg;clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),ms)}
+
+/* ---------- Start ---------- */
+(async()=>{
+  try{db=await openDB();songs=await getAllMeta()}catch(e){toast('Storan tidak dapat dibuka');songs=[]}
+  shuffle=S.get('shuffle',false);repeat=S.get('repeat',0);
+  render();
+  const last=S.get('last',null);
+  if(last&&songs.some(s=>s.id===last)){
+    queue=S.get('queue',[]).filter(id=>songs.some(s=>s.id===id));
+    if(!queue.includes(last))buildQueue(filtered(),last);
+    await playId(last,false,S.get('pos',0));
+  }
+  updateNow();
+  if(!S.get('helped',false)&&songs.length===0){S.set('helped',true)}
+})();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&cur)S.set('pos',au.currentTime)});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
