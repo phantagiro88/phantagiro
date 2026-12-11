@@ -70,3 +70,12 @@
   Cache-Control: no-cache
 /muzik/manifest.webmanifest
   Cache-Control: no-cache
+
+/pendekar/sw.js
+  Cache-Control: no-cache
+/pendekar/
+  Cache-Control: no-cache
+/pendekar/index.html
+  Cache-Control: no-cache
+/pendekar/manifest.webmanifest
+  Cache-Control: no-cache
