@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jadual, to-do dan idea</title>
+<meta name="claude:search" content="Satu page peribadi untuk jadual, to-do list dan senarai idea. Kalendar bulanan seperti buku planner di sebelah halaman hari yang dipilih, dengan status aktiviti, tugasan yang boleh ditanda siap dan kad idea. Mesra telefon, dengan tab untuk lompat antara bahagian.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planner">
+<meta name="theme-color" content="#0f4c45">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ec,#111514);--card:light-dark(#ffffff,#1b2120);--soft:light-dark(#f4f2ec,#151a19);--ink:light-dark(#16201e,#eef2f0);--mute:light-dark(#5f6b68,#98a6a2);--line:light-dark(#e4e0d6,#2b3432);--main:light-dark(#0f4c45,#0c3a35);--acc:#ff6b4a;--ok:light-dark(#2f8f5b,#5cc98c);--may:light-dark(#b7791f,#f2b950)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--main);color:#fff;padding:26px 16px 70px}
+.wrap{max-width:1200px;margin:auto}
+header .top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px}
+#today{font-weight:700;color:#ffd2c7;margin:0 0 4px}
+header h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0;font-weight:800}
+#sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:min(100%,520px)}
+#sum div{background:rgba(255,255,255,.1);border-radius:14px;padding:10px 12px}
+#sum b{display:block;font-size:26px;line-height:1.1}
+#sum span{font-size:13px;opacity:.85}
+#sum .hot b{color:#ffb4a2}
+</style>
+<header><div class="wrap">
+  <div class="top">
+    <div><p id="today"></p><h1>Planner saya</h1></div>
+    <div id="sum"></div>
+  </div>
+</div></header>
+
+<style>
+#tabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;justify-content:center;padding:8px;margin:-56px auto 8px;max-width:420px}
+#tabs a{flex:1;text-align:center;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 0;font-weight:700;font-size:15px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+#tabs a.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+@media(min-width:1000px){#tabs{display:none}}
+main{max-width:1200px;margin:0 auto 40px;padding:0 16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1000px){main{margin-top:-46px;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start}}
+section{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+h2{font-size:20px;margin:0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+h2 small{font-size:14px;color:var(--mute);font-weight:600}
+.sh{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.sh h2{flex:1}
+form{display:flex;flex-wrap:wrap;gap:8px}
+input,select,textarea{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
+.grow{flex:1 1 160px}
+.add{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:0 18px;min-height:44px;font-weight:700}
+.x{background:none;border:0;color:var(--mute);width:40px;height:40px;border-radius:10px;font-size:20px;flex:none}
+.x:hover{background:var(--soft);color:var(--acc)}
+.ck{width:22px;height:22px;accent-color:var(--ok);flex:none;margin:9px}
+.empty{color:var(--mute);font-size:15px;margin:6px 0}
+</style>
+<nav id="tabs"><a href="#cal" class="on">Kalendar</a><a href="#td">To-do</a><a href="#id">Idea</a></nav>
+<main>
+
+<style>
+.nav{background:var(--soft);border:1px solid var(--line);border-radius:12px;min-width:44px;height:44px;font-size:20px;font-weight:700}
+.nav.tx{font-size:14px;padding:0 12px}
+#mt{font-size:clamp(22px,4vw,28px)}
+.wk,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wk div{text-align:center;font-size:13px;font-weight:700;color:var(--mute);padding:2px 0 6px}
+.wk div:first-child,.wk div:last-child{color:var(--acc)}
+.c{background:var(--soft);border:2px solid transparent;border-radius:10px;min-height:56px;padding:4px;text-align:left;display:flex;flex-direction:column;gap:2px;overflow:hidden;color:var(--ink)}
+.c.we{background:color-mix(in srgb,var(--acc) 6%,var(--soft))}
+.c.out{opacity:.35}
+.c .n{font-weight:700;font-size:14px;line-height:24px;width:24px;text-align:center}
+.c.now .n{background:var(--acc);color:#fff;border-radius:999px}
+.c.sel{border-color:var(--main)}
+.chip{font-size:13px;line-height:1.3;border-radius:5px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:color-mix(in srgb,var(--ok) 18%,transparent)}
+.chip.Mungkin{background:color-mix(in srgb,var(--may) 22%,transparent)}
+.chip.Belum{background:var(--line)}
+.chip.d{text-decoration:line-through;opacity:.6}
+.more{font-size:13px;color:var(--mute)}
+.dots{display:none;gap:3px;flex-wrap:wrap;padding-left:2px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}.dot.Mungkin{background:var(--may)}.dot.Belum{background:var(--mute)}
+.leg{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:13px;color:var(--mute)}
+.leg span{display:flex;align-items:center;gap:6px}
+@media(max-width:700px){.c{align-items:center;min-height:50px}.chip,.more{display:none}.dots{display:flex}}
+@media(min-width:1000px){.c{min-height:92px}}
+</style>
+<section id="cal">
+  <div class="sh">
+    <button class="nav" id="prev" aria-label="Bulan sebelum">‹</button>
+    <h2 id="mt"></h2>
+    <button class="nav tx" id="tod">Hari ini</button>
+    <button class="nav" id="next" aria-label="Bulan seterusnya">›</button>
+  </div>
+  <div class="wk"><div>Ahd</div><div>Isn</div><div>Sel</div><div>Rab</div><div>Kha</div><div>Jum</div><div>Sab</div></div>
+  <div class="grid" id="grid"></div>
+  <div class="leg"><span><i class="dot"></i>Pasti</span><span><i class="dot Mungkin"></i>Mungkin</span><span><i class="dot Belum"></i>Belum tetap</span></div>
+</section>
+
+<style>
+#jd .big{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+#jd .num{background:var(--main);color:#fff;border-radius:16px;width:64px;height:64px;display:grid;place-items:center;font-size:30px;font-weight:800;flex:none}
+#jd .num.now{background:var(--acc)}
+#jdh{font-size:20px;margin:0}
+#jdc{color:var(--mute);font-size:14px}
+#fj{background:var(--soft);border-radius:14px;padding:8px;margin-bottom:12px}
+#fj input,#fj select{background:var(--card)}
+.ev{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line);padding:2px 0}
+.ev:first-child{border-top:0}
+.ev .t{flex:1;overflow-wrap:anywhere;padding:6px 0}
+.ev .t small{display:block;color:var(--mute);font-size:13px}
+.ev.done .t{text-decoration:line-through;color:var(--mute)}
+.st{border:0;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;min-height:32px;flex:none}
+.st.Pasti{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.st.Mungkin{background:color-mix(in srgb,var(--may) 20%,transparent);color:var(--may)}
+.st.Belum{background:var(--soft);color:var(--mute)}
+#up{margin-top:16px;border-top:1px dashed var(--line);padding-top:12px}
+#up h3{font-size:14px;color:var(--mute);margin:0 0 6px}
+.u{display:flex;gap:10px;padding:5px 0;width:100%;background:none;border:0;text-align:left;border-radius:8px}
+.u:hover{background:var(--soft)}
+.u b{width:64px;flex:none;font-size:14px}
+.u span{flex:1;overflow-wrap:anywhere}
+</style>
+<section id="jd">
+  <div class="big">
+    <div class="num" id="jnum"></div>
+    <div><h2 id="jdh"></h2><div id="jdc"></div></div>
+  </div>
+  <form id="fj">
+    <input id="jtext" class="grow" placeholder="Tambah aktiviti…" required aria-label="Aktiviti">
+    <input id="jdate" type="date" required aria-label="Tarikh">
+    <select id="jst" aria-label="Status"><option>Pasti</option><option>Mungkin</option><option>Belum tetap</option></select>
+    <button class="add">Tambah</button>
+  </form>
+  <div id="jlist"><p class="empty">Memuatkan…</p></div>
+  <div id="up"></div>
+</section>
+
+<style>
+.row{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .t{flex:1;padding:8px 0;overflow-wrap:anywhere}
+.row.done .t{text-decoration:line-through;color:var(--mute)}
+#ft{margin-bottom:10px}
+.bar{height:8px;background:var(--soft);border-radius:999px;overflow:hidden;margin:-4px 0 14px}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+</style>
+<section id="td">
+  <div class="sh"><h2>To-do list <small id="tdc"></small></h2></div>
+  <div class="bar"><i id="tbar"></i></div>
+  <form id="ft">
+    <input id="ttext" class="grow" placeholder="Tambah tugasan…" required aria-label="Tugasan">
+    <button class="add">Tambah</button>
+  </form>
+  <div id="tlist"><p class="empty">Memuatkan…</p></div>
+</section>
+
+<style>
+#fi{margin-bottom:14px}
+textarea{flex:1 1 220px;min-height:48px;resize:vertical}
+#ilist{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.idea{background:color-mix(in srgb,var(--acc) 9%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 18%,transparent);border-radius:14px;padding:12px 4px 10px 14px;display:flex;gap:4px}
+.idea .t{flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
+.idea .t small{display:block;color:var(--mute);font-size:13px;margin-top:6px}
+#ilist .empty{grid-column:1/-1}
+@media(min-width:1000px){#id{grid-column:1/-1}}
+</style>
+<section id="id">
+  <div class="sh"><h2>Idea <small id="idc"></small></h2></div>
+  <form id="fi">
+    <textarea id="itext" placeholder="Tulis idea anda…" required aria-label="Idea"></textarea>
+    <button class="add">Simpan idea</button>
+  </form>
+  <div id="ilist"><p class="empty">Memuatkan…</p></div>
+</section>
+</main>
+
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+
+<script>
+{
+const HARI=['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
+const BULAN=['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const nd=new Date(),today=ymd(nd);
+$('today').textContent=HARI[nd.getDay()]+', '+nd.getDate()+' '+BULAN[nd.getMonth()]+' '+nd.getFullYear();
+$('jdate').value=today;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const cls=st=>(st||'Pasti').split(' ')[0];
+const S={jadual:null,todo:null,idea:null};
+const LIST={jadual:'jlist',todo:'tlist',idea:'ilist'};
+let sel=today,vm=new Date(nd.getFullYear(),nd.getMonth(),1);
+
+function msg(id,txt){$(id).innerHTML='<p class="empty">'+esc(txt)+'</p>'}
+
+function renderCal(){
+  $('mt').textContent=BULAN[vm.getMonth()]+' '+vm.getFullYear();
+  const by={};
+  [...(S.jadual||[])].sort((a,b)=>(a.dibuat||0)-(b.dibuat||0)).forEach(i=>(by[i.tarikh]=by[i.tarikh]||[]).push(i));
+  const start=new Date(vm.getFullYear(),vm.getMonth(),1-vm.getDay());
+  let html='';
+  for(let k=0;k<42;k++){
+    const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+k),key=ymd(d),ev=by[key]||[];
+    if(k===35&&d.getMonth()!==vm.getMonth())break;
+    const we=d.getDay()===0||d.getDay()===6;
+    html+='<button class="c'+(we?' we':'')+(d.getMonth()!==vm.getMonth()?' out':'')+(key===today?' now':'')+(key===sel?' sel':'')+'" data-d="'+key+'" aria-label="'+d.getDate()+' '+BULAN[d.getMonth()]+', '+ev.length+' aktiviti"><span class="n">'+d.getDate()+'</span>'+
+      ev.slice(0,3).map(i=>'<span class="chip '+esc(cls(i.status))+(i.siap?' d':'')+'">'+esc(i.aktiviti)+'</span>').join('')+
+      (ev.length>3?'<span class="more">+'+(ev.length-3)+' lagi</span>':'')+
+      '<span class="dots">'+ev.slice(0,4).map(i=>'<i class="dot '+esc(cls(i.status))+'"></i>').join('')+'</span></button>';
+  }
+  $('grid').innerHTML=html;
+}
+
+function renderJ(){
+  renderCal();
+  const sd=parse(sel);
+  $('jnum').textContent=sd.getDate();
+  $('jnum').className='num'+(sel===today?' now':'');
+  $('jdh').textContent=HARI[sd.getDay()]+', '+sd.getDate()+' '+BULAN[sd.getMonth()]+(sel===today?' · Hari ini':'');
+  if(!S.jadual){sum();return}
+  const items=S.jadual.filter(i=>i.tarikh===sel).sort((a,b)=>(a.dibuat||0)-(b.dibuat||0));
+  $('jdc').textContent=items.length?items.length+' aktiviti':'Tiada aktiviti';
+  $('jlist').innerHTML=items.length?items.map(i=>{const st=i.status||'Pasti';
+    return '<div class="ev'+(i.siap?' done':'')+'" data-id="'+esc(i.id)+'"><input type="checkbox" class="ck" data-act="jsiap" aria-label="Siap"'+(i.siap?' checked':'')+'><div class="t">'+esc(i.aktiviti)+(i.catatan?'<small>'+esc(i.catatan)+'</small>':'')+'</div><button class="st '+esc(cls(st))+'" data-act="jst" title="Tukar status">'+esc(st)+'</button><button class="x" data-act="jdel" aria-label="Padam">×</button></div>'}).join(''):'<p class="empty">Hari ini lapang. Tambah aktiviti di atas.</p>';
+  const up=S.jadual.filter(i=>i.tarikh>today&&!i.siap&&i.tarikh!==sel).sort((a,b)=>a.tarikh.localeCompare(b.tarikh)||(a.dibuat||0)-(b.dibuat||0)).slice(0,5);
+  $('up').innerHTML=up.length?'<h3>Akan datang</h3>'+up.map(i=>{const d=parse(i.tarikh);return '<button class="u" data-go="'+esc(i.tarikh)+'"><b>'+d.getDate()+' '+BULAN[d.getMonth()].slice(0,3)+'</b><span>'+esc(i.aktiviti)+'</span></button>'}).join(''):'';
+  sum();
+}
+function renderT(){
+  if(!S.todo)return;
+  const items=[...S.todo].sort((a,b)=>(a.siap-b.siap)||(a.dibuat||0)-(b.dibuat||0));
+  const done=items.filter(i=>i.siap).length;
+  $('tdc').textContent=items.length?done+' / '+items.length+' siap':'';
+  $('tbar').style.width=items.length?(done/items.length*100)+'%':'0';
+  $('tlist').innerHTML=items.length?items.map(i=>'<div class="row'+(i.siap?' done':'')+'" data-id="'+esc(i.id)+'"><input type="checkbox" class="ck" data-act="tsiap" aria-label="Siap"'+(i.siap?' checked':'')+'><div class="t">'+esc(i.teks)+'</div><button class="x" data-act="tdel" aria-label="Padam">×</button></div>').join(''):'<p class="empty">Tiada tugasan lagi.</p>';
+  sum();
+}
+function renderI(){
+  if(!S.idea)return;
+  const items=[...S.idea].sort((a,b)=>(b.dibuat||0)-(a.dibuat||0));
+  $('idc').textContent=items.length?items.length+' idea':'';
+  $('ilist').innerHTML=items.length?items.map(i=>{const d=new Date(i.dibuat||Date.now());
+    return '<div class="idea" data-id="'+esc(i.id)+'"><div class="t">'+esc(i.teks)+'<small>'+d.getDate()+' '+BULAN[d.getMonth()].slice(0,3)+'</small></div><button class="x" data-act="idel" aria-label="Padam">×</button></div>'}).join(''):'<p class="empty">Belum ada idea. Tulis yang pertama!</p>';
+  sum();
+}
+function sum(){
+  const J=S.jadual||[];
+  const a=J.filter(i=>i.tarikh===today&&!i.siap).length;
+  const b=J.filter(i=>i.tarikh>today&&!i.siap).length;
+  const c=(S.todo||[]).filter(i=>!i.siap).length;
+  const d=(S.idea||[]).length;
+  $('sum').innerHTML='<div class="hot"><b>'+a+'</b><span>Hari ini</span></div><div><b>'+b+'</b><span>Akan datang</span></div><div><b>'+c+'</b><span>To-do</span></div><div><b>'+d+'</b><span>Idea</span></div>';
+}
+const R={jadual:renderJ,todo:renderT,idea:renderI};
+
+function flash(t){const s=$('sum');const p=document.createElement('div');p.style.background='var(--acc)';p.style.gridColumn='1/-1';p.textContent=t;s.appendChild(p);setTimeout(()=>p.remove(),4000)}
+const KEY='planner-v1';
+function store(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){flash('Tak dapat simpan dalam telefon ini.')}}
+function save(){store()}
+function del(){store()}
+function local(col,o,rm){const a=S[col]||[];const i=a.findIndex(x=>x.id===o.id);if(rm){if(i>-1)a.splice(i,1)}else if(i>-1)a[i]=o;else a.push(o);S[col]=a;R[col]()}
+
+function pick(k){sel=k;$('jdate').value=k;const d=parse(k);vm=new Date(d.getFullYear(),d.getMonth(),1);renderJ()}
+$('grid').addEventListener('click',e=>{const c=e.target.closest('[data-d]');if(!c)return;pick(c.dataset.d);if(innerWidth<1000)$('jd').scrollIntoView({block:'start'})});
+$('up').addEventListener('click',e=>{const u=e.target.closest('[data-go]');if(u)pick(u.dataset.go)});
+$('prev').onclick=()=>{vm=new Date(vm.getFullYear(),vm.getMonth()-1,1);renderCal()};
+$('next').onclick=()=>{vm=new Date(vm.getFullYear(),vm.getMonth()+1,1);renderCal()};
+$('tod').onclick=()=>pick(today);
+$('jdate').addEventListener('change',e=>{if(e.target.value)pick(e.target.value)});
+
+$('fj').addEventListener('submit',e=>{e.preventDefault();
+  const o={id:uid(),tarikh:$('jdate').value,aktiviti:$('jtext').value.trim(),status:$('jst').value,siap:false,catatan:'',dibuat:Date.now()};
+  if(!o.aktiviti||!o.tarikh)return;sel=o.tarikh;local('jadual',o);save('jadual',o);$('jtext').value='';$('jtext').focus()});
+$('ft').addEventListener('submit',e=>{e.preventDefault();
+  const o={id:uid(),teks:$('ttext').value.trim(),siap:false,dibuat:Date.now()};
+  if(!o.teks)return;local('todo',o);save('todo',o);$('ttext').value='';$('ttext').focus()});
+$('fi').addEventListener('submit',e=>{e.preventDefault();
+  const o={id:uid(),teks:$('itext').value.trim(),dibuat:Date.now()};
+  if(!o.teks)return;local('idea',o);save('idea',o);$('itext').value=''});
+
+const NEXT={'Pasti':'Mungkin','Mungkin':'Belum tetap','Belum tetap':'Pasti'};
+document.querySelector('main').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const id=b.closest('[data-id]').dataset.id,a=b.dataset.act,col={j:'jadual',t:'todo',i:'idea'}[a[0]];
+  const it=(S[col]||[]).find(x=>x.id===id);if(!it)return;
+  if(a.endsWith('del')){local(col,it,true);del(col,id);return}
+  const o={...it};
+  if(a.endsWith('siap'))o.siap=b.checked;
+  if(a==='jst')o.status=NEXT[o.status||'Pasti']||'Pasti';
+  local(col,o);save(col,o);
+});
+
+const tabs=[...document.querySelectorAll('#tabs a')];
+const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){const id=en.target.id==='jd'?'cal':en.target.id;tabs.forEach(t=>t.classList.toggle('on',t.getAttribute('href')==='#'+id))}})},{rootMargin:'-40% 0px -55% 0px'});
+['cal','jd','td','id'].forEach(i=>io.observe($(i)));
+
+renderJ();sum();
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const AWAL=[['2026-12-19','Buat spek Ahmad','Pasti',''],['2026-12-20','Beli buku sekolah anak','Pasti',''],['2026-12-20','Klinik gigi','Pasti',''],['2026-12-21','Family day (hari 1)','Pasti',''],['2026-12-22','Family day (hari 2)','Pasti',''],['2026-12-23','Bawa ayah ke klinik kardio','Mungkin','Belum confirm']].map((a,k)=>({id:'j'+(k+1),tarikh:a[0],aktiviti:a[1],status:a[2],siap:false,catatan:a[3],dibuat:k+1}));
+S.jadual=saved?.jadual||(saved?[]:AWAL);S.todo=saved?.todo||[];S.idea=saved?.idea||[];
+renderJ();renderT();renderI();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
