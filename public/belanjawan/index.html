@@ -133,6 +133,7 @@ label.f input:focus,label.f textarea:focus{border-color:var(--gold)}
 <script>
 "use strict";
 const KEY = 'belanjawan.v1';
+const VERSION = '2026-12-20b';
 const MON = ['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
 let S = load();
 let filterTag = null;
@@ -440,11 +441,13 @@ function menu(){
     <button class="mi" data-m="copy">Salin ringkasan sahaja<small>Jumlah setiap bahagian, untuk WhatsApp</small></button>
     <button class="mi" data-m="export">Simpan sandaran<small>Fail .json — simpan di tempat selamat</small></button>
     <button class="mi" data-m="import">Pulihkan sandaran</button>
+    <button class="mi" data-m="refresh">Muat semula versi terkini<small>Guna kalau ciri baharu belum nampak. Data anda tidak terpadam.</small></button>
     <button class="mi" data-m="reset" style="color:var(--red);border:0">Padam semua data</button>
-    <p style="color:var(--mute);font-size:13px;margin:14px 0 0">Data disimpan dalam telefon ini sahaja. Simpan sandaran sekali-sekala, terutama sebelum tukar telefon.</p>`, el => {
+    <p style="color:var(--mute);font-size:13px;margin:14px 0 0">Data disimpan dalam telefon ini sahaja. Simpan sandaran sekali-sekala, terutama sebelum tukar telefon.<br>Versi ${VERSION}</p>`, el => {
     el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
       const m = b.dataset.m;
       if (m === 'period') periodSheet();
+      else if (m === 'refresh') { (async () => { try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch(e){} location.reload(); })(); }
       else if (m === 'note') { closeSheet(); copyText(noteText(), 'Disalin — tampal di Nota'); }
       else if (m === 'share') { closeSheet(); shareText(noteText()); }
       else if (m === 'copy') { closeSheet(); copyText(summaryText(), 'Ringkasan disalin'); }
