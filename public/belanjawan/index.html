@@ -133,7 +133,7 @@ label.f input:focus,label.f textarea:focus{border-color:var(--gold)}
 <script>
 "use strict";
 const KEY = 'belanjawan.v1';
-const VERSION = '2026-12-20b';
+const VERSION = '2026-12-20c';
 const MON = ['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
 let S = load();
 let filterTag = null;
@@ -447,7 +447,7 @@ function menu(){
     el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
       const m = b.dataset.m;
       if (m === 'period') periodSheet();
-      else if (m === 'refresh') { (async () => { try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch(e){} location.reload(); })(); }
+      else if (m === 'refresh') hardRefresh();
       else if (m === 'note') { closeSheet(); copyText(noteText(), 'Disalin — tampal di Nota'); }
       else if (m === 'share') { closeSheet(); shareText(noteText()); }
       else if (m === 'copy') { closeSheet(); copyText(summaryText(), 'Ringkasan disalin'); }
@@ -492,6 +492,29 @@ document.addEventListener('keydown', e => {
 addEventListener('scroll', () => $('#hdr').classList.toggle('scrolled', scrollY > 4), {passive:true});
 
 render();
+async function hardRefresh(){
+  try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch(e){}
+  location.reload();
+}
+function showUpdate(){
+  if (document.getElementById('upd')) return;
+  const d = document.createElement('div'); d.id = 'upd';
+  d.style.cssText = 'position:fixed;left:14px;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:532px;margin:0 auto;z-index:60;background:#1b1710;color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.3)';
+  d.innerHTML = '<span style="flex:1;font-size:14px">Versi baharu tersedia</span><button style="background:#e0b24a;color:#1b1710;border-radius:10px;padding:8px 14px;font-weight:700">Kemas kini</button>';
+  d.querySelector('button').onclick = hardRefresh;
+  document.body.appendChild(d);
+}
+async function checkUpdate(){
+  if (!navigator.onLine || !location.protocol.startsWith('http')) return;
+  try {
+    const r = await fetch('./?chk=' + Date.now(), {cache: 'no-store'});
+    const m = (await r.text()).match(/const VERSION = '([^']+)'/);
+    if (m && m[1] !== VERSION) showUpdate();
+  } catch(e){}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+setTimeout(checkUpdate, 2500);
+
 function netState(){ $('#off').hidden = navigator.onLine; }
 addEventListener('online', netState); addEventListener('offline', netState); netState();
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}

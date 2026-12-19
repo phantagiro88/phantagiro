@@ -1,7 +1,7 @@
 // Belanjawan: boleh guna luar talian.
 // - Fail app disimpan semasa pasang dan dikemas kini setiap kali ada internet.
 // - Halaman: cuba rangkaian dulu (maks 3 saat), kalau gagal/lambat guna salinan simpanan.
-const CACHE = 'belanjawan-v2';
+const CACHE = 'belanjawan-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -43,5 +43,6 @@ function staleWhileRevalidate(req){
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (new URL(req.url).searchParams.has('chk')) return; // semakan versi: terus ke rangkaian
   e.respondWith(req.mode === 'navigate' ? networkFirst(req) : staleWhileRevalidate(req));
 });
