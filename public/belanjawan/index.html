@@ -373,7 +373,41 @@ function summaryText(){
   const tg = Object.entries(T.tags); if (tg.length) t += '\n\n' + tg.map(([k,v]) => `${k}: ${rm(v)}`).join('\n');
   return t;
 }
-async function copyText(t){ try { await navigator.clipboard.writeText(t); toast('Ringkasan disalin'); } catch(e){ prompt('Salin ringkasan:', t); } }
+function noteText(){
+  const p = cur(), T = totals(p), L = [];
+  L.push(p.title);
+  if (p.start) L.push(dshort(p.start) + (p.end ? ' – ' + dshort(p.end) : ''));
+  p.sections.forEach(sec => {
+    L.push('', sec.name);
+    sec.items.forEach(i => {
+      const v = calc(i.expr), r = isNaN(v) ? '?' : fmt(v);
+      const ex = /[^\d.,\s]/.test(i.expr || '');
+      let line = (i.done ? '☑ ' : '☐ ') + i.label + ': ' + (ex ? String(i.expr).replace(/\s+/g, '') + ' = ' + r : r);
+      if ((i.tags || []).length) line += ' -> ' + i.tags.join(', ');
+      if (i.note) line += ' (' + i.note + ')';
+      L.push(line);
+    });
+    const tot = secTotal(sec);
+    L.push(sec.items.length > 1 ? 'Total: ' + sec.items.map(i => fmt(val(i))).join(' + ') + ' = ' + fmt(tot) : 'Total: ' + fmt(tot));
+  });
+  const bal = T.inc - T.out;
+  L.push('', 'Pendapatan: ' + fmt(T.inc), 'Belanja + simpan + hutang: ' + fmt(T.out), 'Baki: ' + (bal < 0 ? '-' : '') + fmt(Math.abs(bal)));
+  const tg = Object.entries(T.tags); if (tg.length) L.push('', ...tg.map(([k, v]) => k + ': ' + fmt(v)));
+  return L.join('\n');
+}
+async function copyText(t, msg){
+  try { await navigator.clipboard.writeText(t); toast(msg || 'Disalin'); return; } catch(e){}
+  openSheet(`<h3 class="serif">Salin teks</h3><p style="color:var(--mute);margin:0 0 8px">Tekan lama pada teks, pilih Select All, kemudian Copy.</p>
+    <textarea id="c-t" readonly rows="12" style="width:100%;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:11px;font:14px/1.4 ui-monospace,Menlo,monospace;color:var(--ink)"></textarea>
+    <button class="btn" id="c-sel">Pilih semua</button>`, el => {
+    const ta = el.querySelector('#c-t'); ta.value = t;
+    el.querySelector('#c-sel').onclick = () => { ta.focus(); ta.select(); ta.setSelectionRange(0, t.length); try { document.execCommand('copy'); toast(msg || 'Disalin'); } catch(e){} };
+  });
+}
+async function shareText(t){
+  if (navigator.share) { try { await navigator.share({text: t}); } catch(e){ if (e.name !== 'AbortError') copyText(t, 'Disalin'); } }
+  else copyText(t, 'Disalin');
+}
 
 async function exportData(){
   const blob = new Blob([JSON.stringify(S, null, 1)], {type:'application/json'});
@@ -401,7 +435,9 @@ $('#file').addEventListener('change', e => {
 function menu(){
   openSheet(`<h3 class="serif">Menu</h3>
     <button class="mi" data-m="period">Tempoh belanjawan<small>Tukar, buat baharu, ubah tarikh</small></button>
-    <button class="mi" data-m="copy">Salin ringkasan<small>Untuk tampal ke WhatsApp</small></button>
+    <button class="mi" data-m="note">Salin belanjawan untuk Nota<small>Semua bahagian dan item, siap tampal</small></button>
+    <button class="mi" data-m="share">Hantar ke Nota / app lain<small>Buka senarai kongsi telefon</small></button>
+    <button class="mi" data-m="copy">Salin ringkasan sahaja<small>Jumlah setiap bahagian, untuk WhatsApp</small></button>
     <button class="mi" data-m="export">Simpan sandaran<small>Fail .json — simpan di tempat selamat</small></button>
     <button class="mi" data-m="import">Pulihkan sandaran</button>
     <button class="mi" data-m="reset" style="color:var(--red);border:0">Padam semua data</button>
@@ -409,7 +445,9 @@ function menu(){
     el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
       const m = b.dataset.m;
       if (m === 'period') periodSheet();
-      else if (m === 'copy') { closeSheet(); copyText(summaryText()); }
+      else if (m === 'note') { closeSheet(); copyText(noteText(), 'Disalin — tampal di Nota'); }
+      else if (m === 'share') { closeSheet(); shareText(noteText()); }
+      else if (m === 'copy') { closeSheet(); copyText(summaryText(), 'Ringkasan disalin'); }
       else if (m === 'export') { closeSheet(); exportData(); }
       else if (m === 'import') $('#file').click();
       else if (m === 'reset') { if (confirm('Padam SEMUA data belanjawan? Tak boleh dibatalkan.')) { localStorage.removeItem(KEY); S = null; filterTag = null; closeSheet(); render(); } }
