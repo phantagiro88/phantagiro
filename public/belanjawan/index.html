@@ -142,7 +142,7 @@ label.f input:focus,label.f textarea:focus{border-color:var(--gold)}
 <script>
 "use strict";
 const KEY = 'belanjawan.v1';
-const VERSION = '2026-12-21b';
+const VERSION = '2026-12-21c';
 const MON = ['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
 let S = load();
 let filterTag = null;
@@ -529,6 +529,7 @@ function menu(){
   openSheet(`<h3 class="serif">Menu</h3>
     <button class="mi" data-m="period">Tempoh belanjawan<small>Tukar, buat baharu, ubah tarikh</small></button>
     <button class="mi" data-m="note">Salin untuk Nota<small>Pilih ikut tajuk atau ikut tag, atau salin semua</small></button>
+    <button class="mi" data-m="share">Hantar ke Nota / app lain<small>Terus buka senarai kongsi telefon (belanjawan penuh)</small></button>
     <button class="mi" data-m="copy">Salin ringkasan sahaja<small>Jumlah setiap bahagian, untuk WhatsApp</small></button>
     <button class="mi" data-m="export">Simpan sandaran<small>Fail .json — simpan di tempat selamat</small></button>
     <button class="mi" data-m="import">Pulihkan sandaran</button>
@@ -540,6 +541,7 @@ function menu(){
       if (m === 'period') periodSheet();
       else if (m === 'refresh') hardRefresh();
       else if (m === 'note') copySheet();
+      else if (m === 'share') { closeSheet(); shareText(noteText()); }
       else if (m === 'copy') { closeSheet(); copyText(summaryText(), 'Ringkasan disalin'); }
       else if (m === 'export') { closeSheet(); exportData(); }
       else if (m === 'import') $('#file').click();
