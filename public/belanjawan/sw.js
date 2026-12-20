@@ -1,7 +1,7 @@
 // Belanjawan: boleh guna luar talian.
 // - Fail app disimpan semasa pasang dan dikemas kini setiap kali ada internet.
 // - Halaman: cuba rangkaian dulu (maks 3 saat), kalau gagal/lambat guna salinan simpanan.
-const CACHE = 'belanjawan-v3';
+const CACHE = 'belanjawan-v4';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

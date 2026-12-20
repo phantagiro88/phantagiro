@@ -114,6 +114,15 @@ label.f input:focus,label.f textarea:focus{border-color:var(--gold)}
 .row2{display:flex;gap:10px}.row2>*{flex:1}
 .mi{display:block;width:100%;text-align:left;padding:14px 4px;border-bottom:1px solid var(--line)}
 .mi small{display:block;color:var(--mute)}
+.seg{display:flex;background:var(--line);border-radius:12px;padding:3px;margin-bottom:10px}
+.seg button{flex:1;padding:9px;border-radius:10px;font-weight:600;color:var(--mute)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.selrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 4px;border-bottom:1px solid var(--line)}
+.box{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;color:#fff;font-size:15px;line-height:1}
+.selrow.on .box{background:var(--gold);border-color:var(--gold)}
+.selrow .nm{flex:1;min-width:0}.selrow .nm small{display:block;color:var(--mute);font-size:12.5px}
+.selrow .am{font-weight:600}
+.minis{display:flex;gap:16px;margin:2px 0 4px;font-size:14px;color:var(--gold);font-weight:600}
 .quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .quick button{border-radius:99px;padding:4px 11px;font-size:13px;background:var(--card);border:1px solid var(--line)}
 #toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translate(-50%,30px);background:#1b1710;color:#fff;padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;transition:.25s;z-index:99;pointer-events:none}
@@ -133,7 +142,7 @@ label.f input:focus,label.f textarea:focus{border-color:var(--gold)}
 <script>
 "use strict";
 const KEY = 'belanjawan.v1';
-const VERSION = '2026-12-20c';
+const VERSION = '2026-12-21a';
 const MON = ['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
 let S = load();
 let filterTag = null;
@@ -374,27 +383,110 @@ function summaryText(){
   const tg = Object.entries(T.tags); if (tg.length) t += '\n\n' + tg.map(([k,v]) => `${k}: ${rm(v)}`).join('\n');
   return t;
 }
-function noteText(){
+function itemLine(i, o){
+  const v = calc(i.expr), r = isNaN(v) ? '?' : fmt(v);
+  const ex = /[^\d.,\s]/.test(i.expr || '');
+  let line = (i.done ? '☑ ' : '☐ ') + i.label + ': ' + (ex ? String(i.expr).replace(/\s+/g, '') + ' = ' + r : r);
+  if (o.tags && (i.tags || []).length) line += ' -> ' + i.tags.join(', ');
+  if (o.where) line += ' [' + o.where + ']';
+  if (i.note) line += ' (' + i.note + ')';
+  return line;
+}
+function totalLine(vals){
+  const t = vals.reduce((a, b) => a + b, 0);
+  return vals.length > 1 ? 'Total: ' + vals.map(fmt).join(' + ') + ' = ' + fmt(t) : 'Total: ' + fmt(t);
+}
+// o: {mode:'all'|'sec'|'tag', secs:Set, tags:Set(urutan), unpaid:bool}
+function noteText(o){
+  o = o || {mode: 'all'};
   const p = cur(), T = totals(p), L = [];
+  const keep = i => !(o.unpaid && i.done);
   L.push(p.title);
   if (p.start) L.push(dshort(p.start) + (p.end ? ' – ' + dshort(p.end) : ''));
-  p.sections.forEach(sec => {
-    L.push('', sec.name);
-    sec.items.forEach(i => {
-      const v = calc(i.expr), r = isNaN(v) ? '?' : fmt(v);
-      const ex = /[^\d.,\s]/.test(i.expr || '');
-      let line = (i.done ? '☑ ' : '☐ ') + i.label + ': ' + (ex ? String(i.expr).replace(/\s+/g, '') + ' = ' + r : r);
-      if ((i.tags || []).length) line += ' -> ' + i.tags.join(', ');
-      if (i.note) line += ' (' + i.note + ')';
-      L.push(line);
+  if (o.mode === 'tag') {
+    [...o.tags].forEach(tag => {
+      const rows = [];
+      p.sections.forEach(sec => sec.items.forEach(i => { if ((i.tags || []).includes(tag) && keep(i)) rows.push([sec, i]); }));
+      L.push('', tag);
+      rows.forEach(([sec, i]) => L.push(itemLine(i, {where: sec.name})));
+      L.push(totalLine(rows.map(([, i]) => val(i))));
     });
-    const tot = secTotal(sec);
-    L.push(sec.items.length > 1 ? 'Total: ' + sec.items.map(i => fmt(val(i))).join(' + ') + ' = ' + fmt(tot) : 'Total: ' + fmt(tot));
+    return L.join('\n');
+  }
+  const secs = o.mode === 'sec' ? p.sections.filter(s => o.secs.has(s.id)) : p.sections;
+  secs.forEach(sec => {
+    const items = sec.items.filter(keep);
+    L.push('', sec.name);
+    items.forEach(i => L.push(itemLine(i, {tags: true})));
+    L.push(totalLine(items.map(val)));
   });
-  const bal = T.inc - T.out;
-  L.push('', 'Pendapatan: ' + fmt(T.inc), 'Belanja + simpan + hutang: ' + fmt(T.out), 'Baki: ' + (bal < 0 ? '-' : '') + fmt(Math.abs(bal)));
-  const tg = Object.entries(T.tags); if (tg.length) L.push('', ...tg.map(([k, v]) => k + ': ' + fmt(v)));
+  if (o.mode === 'all' && !o.unpaid) {
+    const bal = T.inc - T.out;
+    L.push('', 'Pendapatan: ' + fmt(T.inc), 'Belanja + simpan + hutang: ' + fmt(T.out), 'Baki: ' + (bal < 0 ? '-' : '') + fmt(Math.abs(bal)));
+    const tg = Object.entries(T.tags); if (tg.length) L.push('', ...tg.map(([k, v]) => k + ': ' + fmt(v)));
+  }
   return L.join('\n');
+}
+function tagsAll(){
+  const m = {};
+  cur().sections.forEach(sec => sec.items.forEach(i => (i.tags || []).forEach(t => { m[t] = (m[t] || 0) + val(i); })));
+  return m;
+}
+function copySheet(){
+  const p = cur(), tagMap = tagsAll(), tagKeys = Object.keys(tagMap).sort((a, b) => tagMap[b] - tagMap[a]);
+  let tab = 'sec', unpaid = false;
+  const selSecs = new Set(p.sections.map(s => s.id)), selTags = new Set(tagKeys);
+  openSheet(`<h3 class="serif">Salin untuk Nota</h3>
+    <div class="seg"><button data-tab="sec" class="on">Ikut tajuk</button><button data-tab="tag">Ikut tag</button></div>
+    <div class="minis"><button id="cp-all">Pilih semua</button><button id="cp-none">Kosongkan</button></div>
+    <div id="cp-list"></div>
+    <button class="selrow" id="cp-unpaid"><span class="box"></span><span class="nm">Belum dibayar sahaja<small>Langkau item yang sudah ditandakan siap</small></span></button>
+    <div class="prev num" id="cp-sum" style="margin:10px 0 0"></div>
+    <button class="btn" id="cp-copy">Salin</button>
+    <button class="btn alt" id="cp-share">Hantar ke Nota / app lain</button>`, el => {
+    const opts = () => tab === 'sec' ? {mode: 'sec', secs: selSecs, unpaid} : {mode: 'tag', tags: new Set(tagKeys.filter(k => selTags.has(k))), unpaid};
+    const draw = () => {
+      el.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+      el.querySelector('#cp-unpaid').classList.toggle('on', unpaid);
+      el.querySelector('#cp-unpaid .box').textContent = unpaid ? '✓' : '';
+      let h = '', n = 0, sum = 0;
+      if (tab === 'sec') {
+        p.sections.forEach(sec => {
+          const on = selSecs.has(sec.id), its = sec.items.filter(i => !(unpaid && i.done)), t = its.reduce((a, i) => a + val(i), 0);
+          if (on) { n += its.length; sum += t; }
+          h += `<button class="selrow ${on ? 'on' : ''}" data-s="${sec.id}"><span class="box">${on ? '✓' : ''}</span><span class="nm">${esc(sec.name)}<small>${its.length} item</small></span><span class="am num">${fmt(t)}</span></button>`;
+        });
+      } else if (!tagKeys.length) {
+        h = '<p style="color:var(--mute)">Belum ada tag. Tambah tag pada item (cth: #cimb) untuk salin ikut tag.</p>';
+      } else {
+        tagKeys.forEach(k => {
+          const on = selTags.has(k); let c = 0, t = 0;
+          p.sections.forEach(sec => sec.items.forEach(i => { if ((i.tags || []).includes(k) && !(unpaid && i.done)) { c++; t += val(i); } }));
+          if (on) { n += c; sum += t; }
+          h += `<button class="selrow ${on ? 'on' : ''}" data-t="${esc(k)}"><span class="box">${on ? '✓' : ''}</span><span class="nm"><span class="tag ${tagClass(k)}" style="margin:0">${esc(k)}</span><small>${c} item</small></span><span class="am num">${fmt(t)}</span></button>`;
+        });
+      }
+      el.querySelector('#cp-list').innerHTML = h;
+      el.querySelector('#cp-sum').textContent = n ? n + ' item dipilih · jumlah RM ' + fmt(sum) : 'Tiada yang dipilih';
+    };
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.tab) { tab = b.dataset.tab; draw(); }
+      else if (b.dataset.s) { selSecs.has(b.dataset.s) ? selSecs.delete(b.dataset.s) : selSecs.add(b.dataset.s); draw(); }
+      else if (b.dataset.t) { selTags.has(b.dataset.t) ? selTags.delete(b.dataset.t) : selTags.add(b.dataset.t); draw(); }
+      else if (b.id === 'cp-all') { (tab === 'sec' ? p.sections.map(s => s.id) : tagKeys).forEach(x => (tab === 'sec' ? selSecs : selTags).add(x)); draw(); }
+      else if (b.id === 'cp-none') { (tab === 'sec' ? selSecs : selTags).clear(); draw(); }
+      else if (b.id === 'cp-unpaid') { unpaid = !unpaid; draw(); }
+      else if (b.id === 'cp-copy' || b.id === 'cp-share') {
+        if (!(tab === 'sec' ? selSecs.size : [...selTags].length)) { toast('Pilih sekurang-kurangnya satu'); return; }
+        const o = opts(), all = tab === 'sec' && selSecs.size === p.sections.length && !unpaid;
+        const text = noteText(all ? {mode: 'all'} : o);
+        closeSheet();
+        if (b.id === 'cp-copy') copyText(text, 'Disalin — tampal di Nota'); else shareText(text);
+      }
+    });
+    draw();
+  });
 }
 async function copyText(t, msg){
   try { await navigator.clipboard.writeText(t); toast(msg || 'Disalin'); return; } catch(e){}
@@ -436,8 +528,7 @@ $('#file').addEventListener('change', e => {
 function menu(){
   openSheet(`<h3 class="serif">Menu</h3>
     <button class="mi" data-m="period">Tempoh belanjawan<small>Tukar, buat baharu, ubah tarikh</small></button>
-    <button class="mi" data-m="note">Salin belanjawan untuk Nota<small>Semua bahagian dan item, siap tampal</small></button>
-    <button class="mi" data-m="share">Hantar ke Nota / app lain<small>Buka senarai kongsi telefon</small></button>
+    <button class="mi" data-m="note">Salin untuk Nota<small>Pilih ikut tajuk atau ikut tag, atau salin semua</small></button>
     <button class="mi" data-m="copy">Salin ringkasan sahaja<small>Jumlah setiap bahagian, untuk WhatsApp</small></button>
     <button class="mi" data-m="export">Simpan sandaran<small>Fail .json — simpan di tempat selamat</small></button>
     <button class="mi" data-m="import">Pulihkan sandaran</button>
@@ -448,8 +539,7 @@ function menu(){
       const m = b.dataset.m;
       if (m === 'period') periodSheet();
       else if (m === 'refresh') hardRefresh();
-      else if (m === 'note') { closeSheet(); copyText(noteText(), 'Disalin — tampal di Nota'); }
-      else if (m === 'share') { closeSheet(); shareText(noteText()); }
+      else if (m === 'note') copySheet();
       else if (m === 'copy') { closeSheet(); copyText(summaryText(), 'Ringkasan disalin'); }
       else if (m === 'export') { closeSheet(); exportData(); }
       else if (m === 'import') $('#file').click();
