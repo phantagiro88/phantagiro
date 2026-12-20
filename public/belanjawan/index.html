@@ -142,7 +142,7 @@ label.f input:focus,label.f textarea:focus{border-color:var(--gold)}
 <script>
 "use strict";
 const KEY = 'belanjawan.v1';
-const VERSION = '2026-12-21a';
+const VERSION = '2026-12-21b';
 const MON = ['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
 let S = load();
 let filterTag = null;
@@ -583,6 +583,9 @@ addEventListener('scroll', () => $('#hdr').classList.toggle('scrolled', scrollY 
 
 render();
 async function hardRefresh(){
+  // Pastikan ada internet dan server balas dulu — jangan padam salinan tersimpan kalau tak dapat muat versi baharu.
+  try { const r = await fetch('./?chk=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw 0; }
+  catch(e){ toast('Tiada sambungan internet. Cuba lagi bila ada talian.'); return; }
   try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch(e){}
   location.reload();
 }
